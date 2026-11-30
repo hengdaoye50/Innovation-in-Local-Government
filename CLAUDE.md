@@ -77,7 +77,7 @@ MPA课程AI辅学项目开发/
 ├── public/
 │   ├── data/china.json       # 中国省级 GeoJSON（已修正环绕向，见 scripts/fix-geojson.mjs）
 │   ├── data/cities.json      # 省 / 地级市 / 区县 三级坐标索引（定位精度到区县）
-│   └── fonts/                # 自托管拉丁标题字体
+│   └── fonts/                # 自托管字体：拉丁标题字体 + 站名词标子集（马善政楷书，OFL）
 ├── scripts/
 │   ├── build-cities.mjs      # 一次性工具：从 DataV 生成 cities.json
 │   ├── fix-geojson.mjs       # 一次性工具：修正 GeoJSON 环绕向（必须执行过）

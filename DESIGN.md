@@ -41,7 +41,14 @@
 --font-display: "Playfair Display", "Noto Serif SC", Georgia, serif;  /* 标题 */
 --font-body:    "Noto Sans SC", -apple-system, "PingFang SC", sans-serif; /* 正文 */
 --font-mono:    "Fira Code", "SFMono-Regular", Consolas, monospace;   /* 数据、代码 */
+--font-brush:   "Ma Shan Zheng", "STKaiti", "华文楷体", "KaiTi", "楷体", serif; /* 站名词标 */
 ```
+
+站名在顶栏拆成两段：「图治」二字用毛笔楷书做词标（21px），「·公共政策创新协作平台」
+用 display 正体（15px）承担说明。词标字体是马善政楷书（OFL），只子集了「图治」两个
+字形（约 2KB），用 `unicode-range` 锁在 `U+56FE`、`U+6CBB` 上——别的字即使误写成这个
+字体也不会被它接管。**别把它当成一套可用的中文书法字体去排别的文字**，没覆盖的字会
+掉回楷体栈，字形就散了。
 
 | 层级 | 字体 | 字号 / 行高 | 字重 | 字距 |
 | --- | --- | --- | --- | --- |

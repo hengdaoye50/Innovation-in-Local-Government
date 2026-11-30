@@ -51,9 +51,12 @@ export function goToSection(id) {
 }
 
 export const SITE = {
-  name: "公共政策分析课程协作平台",
-  // 窄屏用的短名，全称在手机上会被截成「公共政策分析课程…」
-  short: "公共政策分析",
+  // 顶栏把站名拆成词标与说明两段：词标两个字用毛笔楷书，说明用正文字体
+  mark: "图治",
+  sub: "公共政策创新协作平台",
+  name: "图治·公共政策创新协作平台",
+  // 浏览器标题用短名，全称只在首页标题里出现
+  short: "图治",
   latin: "Public Policy Innovation",
   course: "MPA · 公共政策分析 / 地方政府创新",
 };
@@ -64,8 +67,8 @@ export function mountNav(actions = {}) {
     <div class="nav__inner">
       <a class="nav__brand" href="#/" aria-label="${esc(SITE.name)} 首页">
         <img class="nav__emblem" src="./brand/zhou-emblem.png" alt="" width="34" height="34" />
-        <span class="nav__brand-full">${esc(SITE.name)}</span>
-        <span class="nav__brand-short">${esc(SITE.short)}</span>
+        <span class="nav__brand-mark">${esc(SITE.mark)}</span>
+        <span class="nav__brand-sub"><span class="nav__brand-dot">·</span>${esc(SITE.sub)}</span>
       </a>
       <nav class="nav__links" aria-label="主导航">
         ${NAV_ITEMS.map((item) =>

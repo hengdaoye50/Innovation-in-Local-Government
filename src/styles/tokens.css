@@ -3,6 +3,17 @@
    ============================================================ */
 
 @font-face {
+  font-family: "Ma Shan Zheng";
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url("/fonts/mashanzheng-wordmark.woff") format("woff");
+  /* 只子集了「图治」两个字，用 unicode-range 把适用面锁死，
+     别的汉字即使写了这个 font-family 也不会误用它 */
+  unicode-range: U+56FE, U+6CBB;
+}
+
+@font-face {
   font-family: "Playfair Display";
   font-style: normal;
   font-weight: 400 600;
@@ -74,6 +85,10 @@
   --font-body: "Noto Sans SC", -apple-system, BlinkMacSystemFont, "PingFang SC",
     "Microsoft YaHei", "Segoe UI", sans-serif;
   --font-mono: "Fira Code", "SFMono-Regular", Consolas, "Liberation Mono", monospace;
+  /* 毛笔楷书只用于顶栏「图治」这个两字词标。字体是马善政楷书（OFL），
+     只子集了这两个字，别处不要引用——没覆盖的字会掉回楷体栈。 */
+  --font-brush: "Ma Shan Zheng", "STKaiti", "华文楷体", "KaiTi", "楷体",
+    "Songti SC", serif;
 
   /* —— 尺寸 —— */
   --shell: 1180px;

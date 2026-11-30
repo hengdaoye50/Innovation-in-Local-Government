@@ -648,32 +648,41 @@
 
 .nav__brand {
   display: flex;
-  align-items: center;
-  gap: 10px;
-  font-family: var(--font-display);
-  font-size: 17px;
-  font-weight: 600;
-  letter-spacing: 0.01em;
+  align-items: baseline;
   color: var(--ink);
   white-space: nowrap;
   min-width: 0;
 }
 
-.nav__brand span {
+/* 站名分两段：「图治」用毛笔楷书做词标，其余用衬线正体承担说明。
+   毛笔字笔画细、飞白多，21px 是两字词标的临界值，再小就糊成一片。
+   词标与说明之间的间距全部走 margin，不用 flex gap——间隔号两侧要各自可控。 */
+.nav__brand-mark {
+  font-family: var(--font-brush);
+  font-size: 21px;
+  line-height: 1.1;
+  letter-spacing: 0.02em;
+  margin-left: 10px;
+}
+
+.nav__brand-sub {
+  font-family: var(--font-display);
+  font-size: 15px;
+  letter-spacing: 0.02em;
   overflow: hidden;
   text-overflow: ellipsis;
 }
 
-.nav__brand-short {
-  display: none;
+.nav__brand-dot {
+  margin: 0 0.38em 0 0.3em;
 }
 
 @media (max-width: 640px) {
-  .nav__brand-full {
+  .nav__brand-sub {
     display: none;
   }
-  .nav__brand-short {
-    display: inline;
+  .nav__brand-mark {
+    font-size: 22px;
   }
 }
 
@@ -889,8 +898,8 @@
   .nav__brand {
     flex: 1;
   }
-  .nav__brand span {
-    font-size: 15px;
+  .nav__brand-sub {
+    font-size: 14px;
   }
   /* 移动端把登录与后台收进菜单，顶栏只留主按钮与菜单键 */
   .nav__user-slot {
