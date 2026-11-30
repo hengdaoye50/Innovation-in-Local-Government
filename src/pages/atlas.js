@@ -13,8 +13,8 @@ export function atlasSection() {
     <section id="atlas" class="atlas" aria-labelledby="atlas-title">
       <div class="shell atlas__head">
         <div class="atlas__title-block">
-          <div class="atlas__eyebrow">Local Governance Innovation Atlas</div>
-          <h1 class="atlas__title" id="atlas-title">地方创新全览</h1>
+          <div class="atlas__eyebrow">Public Policy Innovation Atlas</div>
+          <h1 class="atlas__title" id="atlas-title">政策创新全览</h1>
           <p class="atlas__lede">案例、调研足迹与课程作品的地理索引</p>
         </div>
         <div class="atlas__stats" aria-label="案例统计">
