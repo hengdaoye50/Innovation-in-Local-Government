@@ -217,12 +217,16 @@ for (const id of ["atlas", "studio", "slides", "blog", "field"]) {
 
 setNotFound(renderNotFound);
 
-/** 各路由的浏览器标题；详情页拿到数据后会自己覆盖成具体标题 */
+/** 各路由的浏览器标题；详情页拿到数据后会自己覆盖成具体标题。
+    首页不在这张表里取用——首页标题就是站名全称，其余页面只用短名。 */
 const PAGE_TITLES = {
   "/": "案例地图",
   "/login": "登录",
   "/admin": "教师后台",
   "/me": "个人页",
+  "/slides": "课堂展示",
+  "/blog": "拓展材料",
+  "/field": "调研足迹",
   "/field/new": "记录一次调研",
   "/works": "材料提交",
   "/works/new": "提交材料",
@@ -232,9 +236,12 @@ const PAGE_TITLES = {
 onRouteChange((path) => {
   dispose();
   if (!path.startsWith("/login")) document.body.classList.remove("page-auth");
-  document.title = PAGE_TITLES[path]
-    ? `${PAGE_TITLES[path]} · ${SITE.name}`
-    : SITE.name;
+  document.title =
+    path === "/"
+      ? SITE.name
+      : PAGE_TITLES[path]
+        ? `${PAGE_TITLES[path]} · ${SITE.short}`
+        : SITE.name;
   reportView(path);
 });
 

@@ -97,7 +97,7 @@ export async function mountWorks(root) {
   `;
 
   mountReveal(shell);
-  document.title = `材料提交 · ${SITE.name}`;
+  document.title = `材料提交 · ${SITE.short}`;
 }
 
 function rowHtml(work) {

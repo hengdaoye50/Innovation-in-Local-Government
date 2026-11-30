@@ -143,7 +143,7 @@ export async function mountSurveyDetail(root, id) {
   mountProgress(root);
   mountToc(root);
 
-  document.title = `${survey.title} · 调研足迹 · ${SITE.name}`;
+  document.title = `${survey.title} · 调研足迹 · ${SITE.short}`;
 }
 
 /** 正文里的小标题当目录用；只取 h2，太细的层级在侧栏里排不下 */

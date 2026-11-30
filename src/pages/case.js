@@ -140,6 +140,6 @@ export async function mountCaseDetail(root, id) {
     })
   );
 
-  document.title = `${item.title} · ${SITE.name}`;
+  document.title = `${item.title} · ${SITE.short}`;
   mountReveal(root);
 }
