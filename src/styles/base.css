@@ -671,27 +671,42 @@
   text-decoration: none;
 }
 
+/* 站名做成一枚「刊头」锁定：词标在上、一道金色细线、平台全名在下。
+   两行之间不连接时，上图下文的宽度差会把重心拽到底部那条长灰字上；
+   细线把两行缝成一个整体，也正好是图录/期刊封面的排版语言。 */
 .nav__lockup {
   display: flex;
   flex-direction: column;
   justify-content: center;
-  gap: 3px;
+  gap: 4px;
   min-width: 0;
 }
 
-/* 毛笔字笔画细、飞白多，22px 是两字词标的临界值，再小就糊成一片 */
+/* 毛笔字笔画细、飞白多，24px 是两字词标的下限，再小就糊成一片 */
 .nav__brand-mark {
   font-family: var(--font-brush);
-  font-size: 22px;
+  font-size: 24px;
   line-height: 1;
-  letter-spacing: 0.04em;
+  letter-spacing: 0.06em;
+}
+
+/* 细线右端渐隐，避免长横线在胶囊里显得生硬 */
+.nav__brand-rule {
+  display: block;
+  height: 1px;
+  background: linear-gradient(
+    90deg,
+    rgba(196, 162, 101, 0.72) 0%,
+    rgba(196, 162, 101, 0.3) 62%,
+    rgba(196, 162, 101, 0) 100%
+  );
 }
 
 .nav__brand-sub {
   font-family: var(--font-display);
-  font-size: 10.5px;
+  font-size: 9.5px;
   line-height: 1;
-  letter-spacing: 0.16em;
+  letter-spacing: 0.14em;
   color: var(--ink-3);
   white-space: nowrap;
 }
@@ -913,11 +928,11 @@
     width: 100%;
   }
   .nav__brand-sub {
-    font-size: 9.5px;
-    letter-spacing: 0.08em;
+    font-size: 9px;
+    letter-spacing: 0.1em;
   }
   .nav__brand-mark {
-    font-size: 20px;
+    font-size: 21px;
   }
   .nav__emblem {
     width: 30px;

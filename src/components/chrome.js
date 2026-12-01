@@ -69,6 +69,7 @@ export function mountNav(actions = {}) {
         <img class="nav__emblem" src="./brand/zhou-emblem.png" alt="" width="34" height="34" />
         <span class="nav__lockup">
           <span class="nav__brand-mark">${esc(SITE.mark)}</span>
+          <span class="nav__brand-rule" aria-hidden="true"></span>
           <span class="nav__brand-sub">${esc(SITE.sub)}</span>
         </span>
       </a>
