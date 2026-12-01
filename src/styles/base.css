@@ -543,33 +543,65 @@
   }
 }
 
-/* —— 顶栏 —— */
+/* —— 顶栏：浮在纸面上的一枚玻璃胶囊 ——
+   选中态用「气泡」而不是下划线：六个入口之间，一条 1px 细线很难一眼看出自己在哪。
+   滚动态（is-solid）只加深玻璃浓度；首屏是深色制图台，is-dark 换成深紫玻璃。 */
 .nav {
   position: fixed;
   top: 0;
   left: 0;
   right: 0;
   z-index: var(--z-nav);
-  height: 64px;
+  padding: 10px 0 0;
+  /* 只让胶囊本身接事件：否则这条透明横带会挡住首屏地图的拖拽 */
+  pointer-events: none;
+}
+
+.nav__inner {
+  position: relative;
   display: flex;
   align-items: center;
+  justify-content: space-between;
+  gap: 18px;
+  width: calc(100% - 2 * var(--gutter) - var(--safe-left) - var(--safe-right));
+  max-width: var(--shell);
+  height: 56px;
+  margin: 0 auto;
+  padding: 0 14px;
+  border-radius: 16px;
+  border: 1px solid rgba(255, 255, 255, 0.62);
+  background: rgba(253, 248, 240, 0.62);
+  backdrop-filter: blur(18px) saturate(1.8);
+  -webkit-backdrop-filter: blur(18px) saturate(1.8);
+  box-shadow: 0 16px 38px -28px rgba(31, 20, 28, 0.55), inset 0 1px 0 rgba(255, 255, 255, 0.78);
+  pointer-events: auto;
   transition: background var(--dur) var(--ease), border-color var(--dur) var(--ease),
-    backdrop-filter var(--dur) var(--ease);
-  border-bottom: 1px solid transparent;
+    box-shadow var(--dur) var(--ease);
 }
 
-.nav.is-solid {
-  background: rgba(253, 248, 240, 0.92);
-  backdrop-filter: saturate(180%) blur(12px);
-  border-bottom-color: var(--line);
-  /* 滚动后顶栏浮在内容之上：一道极淡的接触阴影，够用就好 */
-  box-shadow: 0 8px 20px -18px rgba(31, 20, 28, 0.55);
+/* 不支持毛玻璃时退回不透明的纸面：半透明白底上压深色文字会读不清 */
+@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+  .nav__inner {
+    background: var(--paper);
+  }
 }
 
-/* 深色首屏上的反色态 */
-.nav.is-dark {
-  background: transparent;
-  border-bottom-color: transparent;
+.nav.is-solid .nav__inner {
+  background: rgba(253, 248, 240, 0.9);
+  border-color: rgba(255, 255, 255, 0.72);
+  box-shadow: 0 20px 44px -30px rgba(31, 20, 28, 0.6), inset 0 1px 0 rgba(255, 255, 255, 0.9);
+}
+
+/* 深色首屏 */
+.nav.is-dark .nav__inner {
+  background: rgba(26, 15, 24, 0.42);
+  border-color: rgba(253, 248, 240, 0.14);
+  box-shadow: 0 22px 48px -30px rgba(0, 0, 0, 0.85), inset 0 1px 0 rgba(255, 255, 255, 0.08);
+}
+
+.nav.is-dark.is-solid .nav__inner {
+  background: rgba(26, 15, 24, 0.72);
+  border-color: rgba(196, 162, 101, 0.22);
 }
 
 .nav.is-dark .nav__brand,
@@ -577,44 +609,44 @@
   color: var(--paper);
 }
 
-/* 深色舞台上院徽靠纸白圆底托住，不用改色也不用反白 */
+/* 院徽放在纸白圆底上：纸色导航里像一枚印章，深色制图台上也不至于糊进背景。
+   34px 是能看清「周政」二字的临界值，再小内部线条会糊成一团 */
 .nav.is-dark .nav__emblem {
   box-shadow: 0 1px 3px rgba(8, 4, 10, 0.45);
 }
 
+.nav.is-dark .nav__brand-sub {
+  color: rgba(253, 248, 240, 0.58);
+}
+
 .nav.is-dark .nav__link {
-  color: rgba(253, 248, 240, 0.8);
+  color: rgba(253, 248, 240, 0.78);
 }
 
 .nav.is-dark .nav__link:hover {
-  color: #fdf8f0;
-  background: none;
-}
-
-.nav.is-dark .nav__link::after {
-  background: var(--gold);
+  color: var(--paper);
+  background: rgba(253, 248, 240, 0.08);
 }
 
 .nav.is-dark .nav__link.is-active {
   color: var(--gold);
+  background: rgba(196, 162, 101, 0.16);
+  box-shadow: inset 0 0 0 1px rgba(196, 162, 101, 0.42);
 }
 
-.nav.is-dark .nav__link.is-active::after {
-  background: var(--gold-bright);
+.nav.is-dark .nav__role-mark {
+  border-color: rgba(196, 162, 101, 0.3);
+  color: rgba(253, 248, 240, 0.72);
 }
 
-.nav.is-dark .nav__actions {
-  border-left-color: rgba(196, 162, 101, 0.22);
+.nav.is-dark .nav-user__badge {
+  border-color: rgba(196, 162, 101, 0.45);
+  background: rgba(253, 248, 240, 0.1);
+  color: var(--gold);
 }
 
 .nav.is-dark .nav__toggle {
   color: var(--paper);
-}
-
-.nav.is-dark.is-solid {
-  background: rgba(30, 18, 28, 0.82);
-  backdrop-filter: saturate(160%) blur(14px);
-  border-bottom-color: rgba(196, 162, 101, 0.16);
 }
 
 .nav.is-dark .btn--primary {
@@ -627,75 +659,48 @@
   color: var(--plum);
 }
 
-@media (max-width: 1080px) {
-  .nav.is-dark .nav__links.is-open {
-    background: rgba(30, 18, 28, 0.97);
-    border-bottom-color: rgba(196, 162, 101, 0.16);
-  }
-}
-
-.nav__inner {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 24px;
-  width: 100%;
-  max-width: var(--shell);
-  margin: 0 auto;
-  /* 横屏刘海机型左右两侧会被圆角吃掉，让出安全区 */
-  padding: 0 calc(var(--gutter) + var(--safe-right)) 0 calc(var(--gutter) + var(--safe-left));
-}
-
+/* 站名两行锁定：词标在上、平台全名在下。
+   单行排时副名会被六个入口挤到只剩省略号，两行之后就再也不需要截断。 */
 .nav__brand {
   display: flex;
-  align-items: baseline;
+  align-items: center;
+  gap: 10px;
+  flex: none;
+  min-width: 0;
   color: var(--ink);
-  white-space: nowrap;
+  text-decoration: none;
+}
+
+.nav__lockup {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 3px;
   min-width: 0;
 }
 
-/* 站名分两段：「图治」用毛笔楷书做词标，其余用衬线正体承担说明。
-   毛笔字笔画细、飞白多，21px 是两字词标的临界值，再小就糊成一片。
-   词标与说明之间的间距全部走 margin，不用 flex gap——间隔号两侧要各自可控。 */
+/* 毛笔字笔画细、飞白多，22px 是两字词标的临界值，再小就糊成一片 */
 .nav__brand-mark {
   font-family: var(--font-brush);
-  font-size: 21px;
-  line-height: 1.1;
-  letter-spacing: 0.02em;
-  margin-left: 10px;
+  font-size: 22px;
+  line-height: 1;
+  letter-spacing: 0.04em;
 }
 
 .nav__brand-sub {
   font-family: var(--font-display);
-  font-size: 15px;
-  letter-spacing: 0.02em;
-  overflow: hidden;
-  text-overflow: ellipsis;
+  font-size: 10.5px;
+  line-height: 1;
+  letter-spacing: 0.16em;
+  color: var(--ink-3);
+  white-space: nowrap;
 }
 
-.nav__brand-dot {
-  margin: 0 0.38em 0 0.3em;
+.nav__brand:hover .nav__brand-mark {
+  color: var(--plum);
 }
 
-@media (max-width: 640px) {
-  .nav__brand-sub {
-    display: none;
-  }
-  .nav__brand-mark {
-    font-size: 22px;
-  }
-}
-
-.nav__link--mobile {
-  display: none;
-}
-
-.nav__brand:hover {
-  color: var(--ink);
-}
-
-/* 院徽放在纸白圆底上：纸色导航里像一枚印章，深色制图台上也不至于糊进背景。
-   34px 是能看清「周政」二字的临界值，再小内部线条会糊成一团 */
+/* 院徽 */
 .nav__emblem {
   width: 34px;
   height: 34px;
@@ -719,57 +724,35 @@
   min-width: 0;
 }
 
+/* 选中与悬停都是「气泡」：底色 + 一圈极淡的金边，不再用下划线 */
 .nav__link {
   position: relative;
-  padding: 8px 15px;
-  font-size: 15px;
+  padding: 9px 12px;
+  border-radius: 999px;
+  font-size: 14.5px;
   font-weight: 500;
   letter-spacing: 0.01em;
   color: var(--ink-2);
-  border-radius: 2px;
-  /* 顶栏六个入口，宽度不够时宁可收窄字号与内边距，
-     也不能让「协作工作台」这类五字标签在词中间折成两行 */
   white-space: nowrap;
   flex: 0 0 auto;
-  transition: color var(--dur) var(--ease);
-}
-
-/* 悬停与选中用一条从中间展开的细线，而不是色块背景 */
-.nav__link::after {
-  content: "";
-  position: absolute;
-  left: 15px;
-  right: 15px;
-  bottom: 3px;
-  height: 1px;
-  background: currentColor;
-  transform: scaleX(0);
-  transform-origin: center;
-  transition: transform var(--dur) var(--ease);
+  /* 菜单里的「登出」是 button，默认居中会跟其它条目对不齐 */
+  text-align: left;
+  transition: color var(--dur-fast) var(--ease), background var(--dur-fast) var(--ease),
+    box-shadow var(--dur-fast) var(--ease);
 }
 
 .nav__link:hover {
   color: var(--plum);
-  background: none;
-}
-
-.nav__link:hover::after {
-  transform: scaleX(1);
+  background: rgba(126, 12, 110, 0.06);
 }
 
 .nav__link.is-active {
-  color: var(--plum);
+  color: var(--plum-deep);
+  background: rgba(196, 162, 101, 0.18);
+  box-shadow: inset 0 0 0 1px rgba(196, 162, 101, 0.42);
 }
 
-/* 当前所在屏用金色细线常驻，区别于悬停 */
-.nav__link.is-active::after {
-  transform: scaleX(1);
-  background: var(--gold);
-  height: 1.5px;
-}
-
-/* 登录用户标识：一枚首字母圆章。原来 nav-user 这几个类只有 HTML 没有样式，
-   顶栏上就是一枚孤零零的字母，看着像渲染坏了。 */
+/* 登录用户标识：一枚首字母圆章 */
 .nav-user {
   display: inline-flex;
   align-items: center;
@@ -783,8 +766,8 @@
 .nav-user__badge {
   display: grid;
   place-items: center;
-  width: 26px;
-  height: 26px;
+  width: 28px;
+  height: 28px;
   border-radius: 999px;
   border: 1px solid rgba(126, 12, 110, 0.26);
   background: var(--paper-raised);
@@ -794,12 +777,7 @@
   line-height: 1;
   text-transform: uppercase;
   color: var(--plum);
-}
-
-.nav.is-dark .nav-user__badge {
-  border-color: rgba(196, 162, 101, 0.45);
-  background: rgba(253, 248, 240, 0.1);
-  color: var(--gold);
+  transition: border-color var(--dur-fast) var(--ease);
 }
 
 .nav__role-mark {
@@ -811,17 +789,11 @@
   color: var(--ink-3);
 }
 
-.nav.is-dark .nav__role-mark {
-  border-color: rgba(196, 162, 101, 0.3);
-  color: rgba(253, 248, 240, 0.72);
-}
-
 .nav__actions {
   display: flex;
   align-items: center;
-  gap: 12px;
-  padding-left: 18px;
-  border-left: 1px solid var(--line);
+  gap: 10px;
+  flex: none;
 }
 
 /* 账号槽位里的头像、管理、登出排成一行：靠 inline 排版时，宽度被挤两三个像素
@@ -842,18 +814,22 @@
   color: var(--ink);
 }
 
-/* 六个入口在 1180 往下就开始挤：先收内边距与字号，再往下才折进菜单 */
+.nav__link--mobile {
+  display: none;
+}
+
+/* 1180 往下先收内边距与字号，再往下才折进菜单 */
 @media (max-width: 1180px) {
   .nav__inner {
-    gap: 14px;
+    gap: 12px;
+    padding: 0 12px;
   }
   .nav__link {
-    padding: 8px 10px;
-    font-size: 14px;
+    padding: 9px 9px;
+    font-size: 13.5px;
   }
-  .nav__link::after {
-    left: 10px;
-    right: 10px;
+  .nav__brand-sub {
+    letter-spacing: 0.1em;
   }
 }
 
@@ -861,45 +837,50 @@
   .nav__links {
     display: none;
     position: absolute;
-    top: 64px;
-    left: 0;
+    top: calc(100% + 8px);
     right: 0;
+    left: auto;
+    /* 平板上一整条铺满会像一张盖住页面的纸；收成从菜单键下面垂下来的气泡 */
+    width: min(340px, 100%);
     flex-direction: column;
     align-items: stretch;
-    gap: 0;
-    padding: 8px calc(var(--gutter) + var(--safe-right)) 16px
-      calc(var(--gutter) + var(--safe-left));
-    background: rgba(253, 248, 240, 0.98);
-    backdrop-filter: blur(12px);
-    border-bottom: 1px solid var(--line);
+    gap: 2px;
+    max-height: calc(100svh - 110px);
+    overflow: auto;
+    padding: 8px;
+    border-radius: 16px;
+    border: 1px solid rgba(255, 255, 255, 0.66);
+    /* 菜单面板几乎不透：底下的正文会从气泡里透出来，看着像没画完 */
+    background: rgba(253, 248, 240, 0.985);
+    backdrop-filter: blur(20px) saturate(1.6);
+    -webkit-backdrop-filter: blur(20px) saturate(1.6);
+    box-shadow: 0 26px 52px -30px rgba(31, 20, 28, 0.5);
   }
+
   .nav__links.is-open {
     display: flex;
   }
-  .nav__link {
-    padding: 13px 0;
-    font-size: 15.5px;
-    white-space: nowrap;
+  .nav.is-dark .nav__links {
+    background: rgba(26, 15, 24, 0.97);
+    border-color: rgba(196, 162, 101, 0.2);
   }
-  /* 纵向菜单里下划线会横穿整行，去掉 */
-  .nav__link::after {
-    display: none;
+  .nav__link {
+    padding: 12px 14px;
+    border-radius: 10px;
+    font-size: 15px;
   }
   .nav__link.is-active {
-    color: var(--gold);
+    background: rgba(196, 162, 101, 0.16);
   }
   .nav__toggle {
     display: grid;
     /* 36px 的菜单键在手机上是全站最难点中的元素之一，补到 44px 热区 */
     width: 44px;
     height: 44px;
-    margin-right: -6px;
+    margin-right: -4px;
   }
   .nav__brand {
     flex: 1;
-  }
-  .nav__brand-sub {
-    font-size: 14px;
   }
   /* 移动端把登录与后台收进菜单，顶栏只留主按钮与菜单键 */
   .nav__user-slot {
@@ -907,10 +888,40 @@
   }
   .nav__link--mobile {
     display: block;
+    color: var(--plum);
+  }
+  .nav__links > .nav__link--mobile {
     border-top: 1px solid var(--line);
     margin-top: 6px;
     padding-top: 12px;
-    color: var(--plum);
+    border-radius: 0;
+  }
+  .nav__link--mobile + .nav__link--mobile {
+    border-top: 0;
+    margin-top: 0;
+    padding-top: 8px;
+  }
+  .nav.is-dark .nav__links > .nav__link--mobile {
+    border-top-color: rgba(253, 248, 240, 0.12);
+    color: var(--gold);
+  }
+}
+
+@media (max-width: 640px) {
+  /* 手机上菜单改成整条落下，与胶囊同宽 */
+  .nav__links {
+    width: 100%;
+  }
+  .nav__brand-sub {
+    font-size: 9.5px;
+    letter-spacing: 0.08em;
+  }
+  .nav__brand-mark {
+    font-size: 20px;
+  }
+  .nav__emblem {
+    width: 30px;
+    height: 30px;
   }
 }
 

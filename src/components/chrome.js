@@ -67,8 +67,10 @@ export function mountNav(actions = {}) {
     <div class="nav__inner">
       <a class="nav__brand" href="#/" aria-label="${esc(SITE.name)} 首页">
         <img class="nav__emblem" src="./brand/zhou-emblem.png" alt="" width="34" height="34" />
-        <span class="nav__brand-mark">${esc(SITE.mark)}</span>
-        <span class="nav__brand-sub"><span class="nav__brand-dot">·</span>${esc(SITE.sub)}</span>
+        <span class="nav__lockup">
+          <span class="nav__brand-mark">${esc(SITE.mark)}</span>
+          <span class="nav__brand-sub">${esc(SITE.sub)}</span>
+        </span>
       </a>
       <nav class="nav__links" aria-label="主导航">
         ${NAV_ITEMS.map((item) =>
