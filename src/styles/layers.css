@@ -79,5 +79,21 @@
   .atlas__layers {
     left: var(--gutter);
     top: 10px;
+    /* 触屏下这两个钮要吃满 44 高（touch.css），字号与左右留白跟着放大一档，
+       否则两个选项像挤在一个窄格子里 */
+    background: rgba(24, 14, 22, 0.58);
+  }
+
+  .layer-btn {
+    /* 竖向不靠 padding 撑高：细指针的窄窗口没有 touch.css 的 44 兜底，
+       padding 撑高会变成一高一低的两个数组件。高度与右侧缩放键同为 44。 */
+    padding: 0 16px;
+    min-height: 44px;
+    font-size: 12.5px;
+    letter-spacing: 0.08em;
+  }
+
+  .layer-btn b {
+    font-size: 11px;
   }
 }

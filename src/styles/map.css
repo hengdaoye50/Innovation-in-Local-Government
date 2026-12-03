@@ -1044,12 +1044,26 @@
   .atlas__legend {
     display: none;
   }
-  /* 地图在竖屏下垂直居中，下方是空的，按钮放上面不会压到图形 */
+  /* 地图在竖屏下垂直居中，下方是空的，按钮放上面不会压到图形。
+     竖排而不是横排：左上角已经被图层切换占住，横排时两个控件组只剩十几像素的缝，
+     在 390 宽的手机上直接挤成一条。竖排还把三颗按键收进右上角那片空海面。 */
   .atlas__controls {
     right: var(--gutter);
     top: 10px;
     bottom: auto;
-    flex-direction: row;
+    flex-direction: column;
+    gap: 9px;
+  }
+
+  /* 竖排时 36 宽太瘦，且竖排后按键是拇指的唯一落点：撑成 44 方块 */
+  .atlas__controls .ctrl {
+    width: 44px;
+    height: 44px;
+  }
+
+  /* 触屏没有 Ctrl + 滚轮，倍率读数只是一串挂在按钮边上的数字 */
+  .ctrl--readout {
+    display: none;
   }
   .atlas__hint {
     display: none;
