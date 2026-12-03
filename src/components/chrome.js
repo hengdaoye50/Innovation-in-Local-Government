@@ -80,6 +80,7 @@ export function mountNav(actions = {}) {
             : `<a class="nav__link" href="#${item.target}" data-target="${item.target}">${item.label}</a>`
         ).join("")}
         <a class="nav__link nav__link--mobile" href="#/login">登录 / 注册</a>
+        <a class="nav__link nav__link--mobile" href="#/homework">MPA 作业</a>
         <a class="nav__link nav__link--mobile" href="#/connect">师生互联</a>
         <a class="nav__link nav__link--mobile" href="#/me">个人页</a>
         <a class="nav__link nav__link--mobile" href="#/admin">教师后台</a>
@@ -211,7 +212,9 @@ function renderUser(host, actions) {
   const mobileLogin = host.querySelector('.nav__link--mobile[href="#/login"]');
   const mobileAdmin = host.querySelector('.nav__link--mobile[href="#/admin"]');
   const mobileLogout = host.querySelector('.nav__link--mobile[data-action="logout"]');
+  const mobileHomework = host.querySelector('.nav__link--mobile[href="#/homework"]');
   if (mobileLogin) mobileLogin.hidden = !!user;
+  if (mobileHomework) mobileHomework.hidden = !user || user.role === "observer";
   if (mobileAdmin) {
     mobileAdmin.hidden = !user || (user.role !== "admin" && user.role !== "teacher");
   }
@@ -263,6 +266,8 @@ export function mountFooter() {
           <a href="#atlas" data-target="atlas">案例地图</a>
           <a href="#studio" data-target="studio">协作工作台</a>
           <a href="#slides" data-target="slides">课堂展示</a>
+          <a href="#/works">材料提交</a>
+          <a href="#/homework">MPA 作业</a>
           <a href="#blog" data-target="blog">文献共读</a>
           <a href="#field" data-target="field">调研足迹</a>
         </div>

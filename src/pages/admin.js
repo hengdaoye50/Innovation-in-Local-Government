@@ -1,10 +1,11 @@
 /** 教师后台 —— 案例审核、展位管理、文章发布、邀请码 */
-import { esc, qs, qsa, toast, timeAgo, formatDate, zhWords, mountReveal, confirmDialog } from "../lib/dom.js";
-import { admin as adminApi, cases as casesApi, api, works as worksApi, workFiles, questions as qaApi, officeHours as ohApi } from "../lib/api.js";
+import { esc, qs, qsa, toast, timeAgo, formatDate, zhWords, mountReveal, confirmDialog, debounce } from "../lib/dom.js";
+import { admin as adminApi, cases as casesApi, api, works as worksApi, workFiles, homework as homeworkApi, questions as qaApi, officeHours as ohApi } from "../lib/api.js";
 import { getState, ROLE_LABEL } from "../lib/store.js";
 import { COURSES, TERMS, WORK_KINDS } from "../lib/courses.js";
 import { mountDocPreview } from "../components/doc-preview.js";
 import { createCalendar, createSlotPicker } from "../components/calendar.js";
+import { renderMarkdown } from "../lib/markdown.js";
 
 const STATUS_LABEL = {
   pending: { text: "待质检", cls: "tag--warn" },
@@ -40,7 +41,7 @@ export function mountAdmin(root) {
         <div>
           <div class="screen-ordinal">05 / 管理</div>
           <h1 class="h2">教师后台</h1>
-          <p class="lede">审核同学提交的案例，上传课堂展位与拓展材料，管理邀请码。</p>
+          <p class="lede">审核同学提交的案例，批阅材料与 MPA 作业，上传课堂展位与拓展材料，管理邀请码。</p>
         </div>
       </header>
 
@@ -48,6 +49,9 @@ export function mountAdmin(root) {
         <button class="admin__tab is-on" data-tab="stats" role="tab">数据</button>
         <button class="admin__tab" data-tab="cases" role="tab">案例审核</button>
         <button class="admin__tab" data-tab="works" role="tab">材料批阅</button>
+        <button class="admin__tab" data-tab="homework" role="tab">
+          MPA 作业批阅<b class="admin__tab-badge" data-homework-badge hidden></b>
+        </button>
         <button class="admin__tab" data-tab="slides" role="tab">展位管理</button>
         <button class="admin__tab" data-tab="posts" role="tab">拓展材料</button>
         <button class="admin__tab" data-tab="connect" role="tab">
@@ -60,6 +64,7 @@ export function mountAdmin(root) {
       <section class="admin__panel" data-panel="stats"></section>
       <section class="admin__panel" data-panel="cases" hidden></section>
       <section class="admin__panel" data-panel="works" hidden></section>
+      <section class="admin__panel" data-panel="homework" hidden></section>
       <section class="admin__panel" data-panel="slides" hidden></section>
       <section class="admin__panel" data-panel="posts" hidden></section>
       <section class="admin__panel" data-panel="connect" hidden></section>
@@ -72,6 +77,7 @@ export function mountAdmin(root) {
     stats: qs('[data-panel="stats"]', root),
     cases: qs('[data-panel="cases"]', root),
     works: qs('[data-panel="works"]', root),
+    homework: qs('[data-panel="homework"]', root),
     slides: qs('[data-panel="slides"]', root),
     posts: qs('[data-panel="posts"]', root),
     connect: qs('[data-panel="connect"]', root),
@@ -83,6 +89,7 @@ export function mountAdmin(root) {
     stats: () => renderStats(panels.stats),
     cases: () => renderCases(panels.cases),
     works: () => renderWorksQueue(panels.works),
+    homework: () => renderHomeworkQueue(panels.homework),
     slides: () => renderSlides(panels.slides),
     posts: () => renderPosts(panels.posts),
     connect: () => renderConnectPanel(panels.connect),
@@ -105,6 +112,7 @@ export function mountAdmin(root) {
   loaders.stats();
   mountReveal(root);
   refreshConnectBadge(root);
+  refreshHomeworkBadge();
 }
 
 /** 师生互联的待办角标：一进后台就要看见，不必先点开页签 */
@@ -120,6 +128,24 @@ function refreshConnectBadge(root) {
     })
     .catch(() => {
       /* 角标失败不该影响后台其它部分 */
+    });
+}
+
+/** MPA 作业的待批阅数：和师生互联同一套做法，进后台即见 */
+function setHomeworkBadge(count) {
+  const badge = document.querySelector("[data-homework-badge]");
+  if (!badge) return;
+  const total = Number(count) || 0;
+  badge.textContent = String(total);
+  badge.hidden = total <= 0;
+}
+
+function refreshHomeworkBadge() {
+  homeworkApi
+    .summary()
+    .then((res) => setHomeworkBadge(res?.counts?.submitted))
+    .catch(() => {
+      /* 迁移没跑时接口是 503，角标留空即可 */
     });
 }
 
@@ -1549,6 +1575,276 @@ async function renderWorksQueue(panel) {
       filters.status = node.value;
       load();
     })
+  );
+
+  load();
+}
+
+/* ————————— MPA 作业批阅 ————————— */
+
+const HW_STATUS = {
+  submitted: { text: "待批阅", cls: "tag--warn" },
+  graded: { text: "已批阅", cls: "tag--ok" },
+};
+
+function hwScoreBadge(score, { large = false } = {}) {
+  if (score === null || score === undefined) return "";
+  return `<span class="hw-score-badge${large ? " hw-score-badge--lg" : ""}">${Number(
+    score
+  )}<small>/10</small></span>`;
+}
+
+function hwExcerpt(text, limit = 90) {
+  const line = String(text || "").trim().split("\n")[0];
+  return line.length > limit ? `${line.slice(0, limit)}…` : line || "（没有题干）";
+}
+
+/**
+ * MPA 作业批阅：队列 → 单份批阅。
+ * 与材料批阅的区别是评分制：0–10 一个数字，评语可选，点「完成批阅」即结束，
+ * 不做三档结论、不做展出。
+ */
+async function renderHomeworkQueue(panel) {
+  const filters = { status: "submitted", q: "" };
+
+  panel.innerHTML = `
+    <div class="card hw-queue">
+      <header class="admin__section-head">
+        <h3 class="h3">MPA 作业批阅</h3>
+        <p class="field__hint">
+          学生从首页地图下方的作业气泡提交，姓名、学号、日期与题干由学生手填。
+          按 0–10 分给分，评语可留可不留；点「完成批阅」后学生那边立刻能看到分数。
+        </p>
+      </header>
+
+      <div class="hw-queue__filters">
+        <div class="hw-queue__status" role="group" aria-label="按状态筛选">
+          <button class="chip is-on" type="button" data-f-status="submitted">待批阅</button>
+          <button class="chip" type="button" data-f-status="graded">已批阅</button>
+          <button class="chip" type="button" data-f-status="">全部</button>
+        </div>
+        <input class="input hw-queue__search" data-f-q maxlength="40"
+          placeholder="按姓名或学号找" aria-label="按姓名或学号搜索" />
+      </div>
+
+      <div class="hw-queue__list" data-queue-list>
+        <div class="skeleton" style="height:120px"></div>
+      </div>
+    </div>
+  `;
+
+  const listHost = qs("[data-queue-list]", panel);
+
+  const load = async () => {
+    listHost.innerHTML = `<div class="skeleton" style="height:120px"></div>`;
+    let res = null;
+    try {
+      res = await homeworkApi.queue({ status: filters.status, q: filters.q, limit: 100 });
+    } catch (err) {
+      errorBlock(listHost, err, load);
+      return;
+    }
+
+    const items = Array.isArray(res?.items) ? res.items : [];
+    const counts = res?.counts || {};
+    setHomeworkBadge(counts.submitted);
+
+    if (!items.length) {
+      listHost.innerHTML = `<div class="empty">${
+        filters.q ? "没有匹配的姓名或学号。" : "这个筛选下没有作业。"
+      }</div>`;
+      return;
+    }
+
+    listHost.innerHTML = `
+      <div class="hw-queue__count meta">
+        ${items.length} 份 · 待批阅 ${Number(counts.submitted) || 0} 份 · 已批阅 ${
+          Number(counts.graded) || 0
+        } 份
+      </div>
+      ${items
+        .map((item) => {
+          const status = HW_STATUS[item.status] || HW_STATUS.submitted;
+          return `
+          <article class="hw-queue__row">
+            <div class="hw-queue__row-main">
+              <div class="hw-queue__row-meta">
+                <span class="hw-queue__who">
+                  <b>${esc(item.studentName)}</b>
+                  <span class="mono">学号 ${esc(item.studentNo)}</span>
+                </span>
+                <span class="tag ${status.cls}">${status.text}</span>
+                <span class="meta mono">${esc(item.date)}</span>
+                <span class="meta">答案 ${Number(item.bodyLength) || 0} 字符</span>
+              </div>
+              <button class="hw-queue__row-title" type="button" data-open="${esc(item.id)}">
+                ${esc(hwExcerpt(item.problemExcerpt))}
+              </button>
+              <div class="meta">
+                账号 ${esc(item.authorName)} · ${esc(timeAgo(item.createdAt))}交${
+                  item.updatedAt ? " · 交后改过" : ""
+                }
+              </div>
+            </div>
+            <div class="hw-queue__row-side">
+              ${hwScoreBadge(item.score)}
+              <button class="btn btn--quiet btn--sm" type="button" data-open="${esc(item.id)}">
+                ${item.status === "graded" ? "改分" : "批阅"}
+              </button>
+            </div>
+          </article>`;
+        })
+        .join("")}
+    `;
+
+    listHost.querySelectorAll("[data-open]").forEach((btn) => {
+      btn.addEventListener("click", () => openReview(btn.dataset.open));
+    });
+  };
+
+  const openReview = async (id) => {
+    listHost.innerHTML = `<div class="skeleton" style="height:220px"></div>`;
+    let item = null;
+    try {
+      item = await homeworkApi.detail(id);
+    } catch (err) {
+      listHost.innerHTML = `<div class="empty">${esc(err.message || "读不出来")}</div>`;
+      return;
+    }
+
+    const status = HW_STATUS[item.status] || HW_STATUS.submitted;
+    const initialScore =
+      item.score === null || item.score === undefined ? null : Number(item.score);
+
+    listHost.innerHTML = `
+      <button class="btn btn--quiet btn--sm" type="button" data-back>← 回到队列</button>
+
+      <article class="hw-grading">
+        <header class="hw-grading__head">
+          <div class="hw-grading__who">
+            <b>${esc(item.studentName)}</b>
+            <span class="mono">学号 ${esc(item.studentNo)}</span>
+          </div>
+          <div class="hw-grading__meta">
+            <span class="tag ${status.cls}">${status.text}</span>
+            <span class="meta mono">${esc(item.date)} 的作业</span>
+            <span class="meta">账号 ${esc(item.authorName)}</span>
+            <span class="meta">${esc(
+              String(item.createdAt || "").replace("T", " ").slice(0, 16)
+            )} 交</span>
+            ${
+              item.updatedAt
+                ? `<span class="meta">${esc(
+                    String(item.updatedAt || "").replace("T", " ").slice(0, 16)
+                  )} 改过</span>`
+                : ""
+            }
+          </div>
+        </header>
+
+        <section class="hw-prompt">
+          <div class="eyebrow">题干</div>
+          <p class="hw-prompt__text">${esc(item.problem)}</p>
+        </section>
+
+        <div class="hw-grading__body md">${renderMarkdown(item.body)}</div>
+
+        <form class="hw-grade" data-grade-form>
+          <div class="hw-score">
+            <div class="hw-score__head">
+              <span class="field__label">评分</span>
+              <span class="hw-score__readout">
+                <b data-score-value>${initialScore === null ? "—" : initialScore}</b><span>/ 10</span>
+              </span>
+            </div>
+            <div class="hw-score__chips" role="group" aria-label="0 到 10 分">
+              ${Array.from({ length: 11 }, (_, n) => {
+                const on = initialScore === n;
+                return `<button class="hw-score__chip${on ? " is-on" : ""}" type="button"
+                  data-score="${n}" aria-pressed="${on}">${n}</button>`;
+              }).join("")}
+            </div>
+            <p class="field__hint">点一个数字给分，0–10 共 11 档。评语可留可不留。</p>
+          </div>
+
+          <label class="field">
+            <span class="field__label">评语（可选）</span>
+            <textarea class="textarea" name="comment" rows="4" maxlength="2000"
+              placeholder="写清好在哪、哪里还可以往前走一步。不写也能直接点完成。">${esc(
+                item.comment || ""
+              )}</textarea>
+          </label>
+
+          <div class="hw-grade__actions">
+            <span class="field__hint" data-grade-status>${
+              item.status === "graded" ? "已批阅，可以改分或补评语。" : "给完分点完成。"
+            }</span>
+            <button class="btn btn--primary" type="submit">
+              ${item.status === "graded" ? "更新批阅" : "完成批阅"}
+            </button>
+          </div>
+        </form>
+      </article>
+    `;
+
+    listHost.querySelector("[data-back]").addEventListener("click", load);
+
+    let score = initialScore;
+    const valueEl = qs("[data-score-value]", listHost);
+    const chips = qsa("[data-score]", listHost);
+    chips.forEach((btn) => {
+      btn.addEventListener("click", () => {
+        score = Number(btn.dataset.score);
+        valueEl.textContent = String(score);
+        chips.forEach((node) => {
+          const on = node === btn;
+          node.classList.toggle("is-on", on);
+          node.setAttribute("aria-pressed", String(on));
+        });
+      });
+    });
+
+    const form = qs("[data-grade-form]", listHost);
+    const statusText = qs("[data-grade-status]", listHost);
+    form.addEventListener("submit", async (event) => {
+      event.preventDefault();
+      if (score === null) {
+        statusText.textContent = "先给一个 0–10 的分数";
+        statusText.dataset.state = "err";
+        return;
+      }
+      const comment = String(new FormData(form).get("comment") || "").trim();
+      const btn = form.querySelector('button[type="submit"]');
+      btn.disabled = true;
+      statusText.textContent = "保存中…";
+      statusText.dataset.state = "";
+      try {
+        await homeworkApi.review(item.id, { score, comment });
+        toast(`已批阅：${score} / 10`);
+        await load();
+      } catch (err) {
+        statusText.textContent = err.message || "保存失败";
+        statusText.dataset.state = "err";
+        btn.disabled = false;
+      }
+    });
+  };
+
+  qsa("[data-f-status]", panel).forEach((btn) => {
+    btn.addEventListener("click", () => {
+      qsa("[data-f-status]", panel).forEach((node) => node.classList.toggle("is-on", node === btn));
+      filters.status = btn.dataset.fStatus;
+      load();
+    });
+  });
+
+  const search = qs("[data-f-q]", panel);
+  search.addEventListener(
+    "input",
+    debounce(() => {
+      filters.q = search.value.trim();
+      load();
+    }, 320)
   );
 
   load();

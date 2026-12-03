@@ -68,12 +68,14 @@ MPA课程AI辅学项目开发/
 │   ├── styles/               # tokens / base / map / studio / boards / detail / auth / connect / touch
 │   ├── pages/                # atlas / studio / slides / blog / field / survey（阅读）/
 │   │                         # survey-editor（编写与编辑）/ works / work-editor（材料提交）/
+│   │                         # homework（我的作业与详情）/ homework-editor（MPA 作业编写）/
 │   │                         # connect（师生互联：提问与 office hour 预约）/
 │   │                         # case / detail / reading / me / login / password（强制改密）/ admin
 │   ├── components/           # map（SVG 浮雕地图）、chrome（顶栏页脚）、comments、
 │   │                         # doc-preview（附件预览：PDF 内嵌 / Word 转网页排版）、
 │   │                         # calendar（月历与时段选择：师生互联的学生页与后台批复共用）
-│   └── lib/                  # api / router / store / dom / markdown / image（压图）/ docx（Word 转换）/ demo
+│   └── lib/                  # api / router / store / dom / markdown / image（压图）/ docx（Word 转换）/
+│                             # md-toolbar（Markdown 工具栏）/ demo
 ├── public/
 │   ├── data/china.json       # 中国省级 GeoJSON（已修正环绕向，见 scripts/fix-geojson.mjs）
 │   ├── data/cities.json      # 省 / 地级市 / 区县 三级坐标索引（定位精度到区县）
@@ -89,10 +91,10 @@ MPA课程AI辅学项目开发/
 ├── functions/
 │   ├── _middleware.js        # 全局闸口：强制改密未完成时只放行认证三件套
 │   ├── api/                  # Pages Functions（auth / cases / chat / slides / posts / surveys /
-│   │                         # survey-images / works / readings / comments / views / admin /
+│   │                         # survey-images / works / homework / readings / comments / views / admin /
 │   │                         # questions / office-hours / connect）
-│   └── lib/                  # 服务端共享模块（http / auth / db / works / blobstore / llm / search /
-│                             # review / connect（师生互联的字段校验与时段防撞））
+│   └── lib/                  # 服务端共享模块（http / auth / db / works / homework / blobstore / llm /
+│                             # search / review / connect（师生互联的字段校验与时段防撞））
 ├── migrations/               # D1 schema 与种子数据
 └── .github/workflows/deploy.yml
 ```
@@ -121,9 +123,12 @@ MPA课程AI辅学项目开发/
 | 材料提交 | `/#/works` | 学生交案例分析报告、课件、读书报告、文献评析；站点不预处理 |
 | 材料详情 | `/#/works/:id` | 附件下载、PDF 内嵌预览与 Word 转网页排版预览、教师批阅结论与评语 |
 | 提交与改稿 | `/#/works/new`、`/#/works/:id/edit` | 类型、课程学期、组别、说明、附件、外链 |
+| MPA 作业 | `/#/homework` | 首页地图下方的作业气泡入口；我的作业列表、分数与评语 |
+| 作业编写 | `/#/homework/new`、`/#/homework/:id/edit` | 姓名 / 学号 / 日期 / 题干 + Markdown 正文，带工具栏、预览、本机草稿 |
+| MPA 作业批阅（教师端） | `/#/admin` 的「MPA 作业批阅」页签 | 看学生姓名与学号，0–10 分，评语可选，点「完成批阅」即结束 |
 | 师生互联 | `/#/connect` | 一对一提问（私信往返）+ office hour 预约申请；顶栏右上角入口 |
 | 师生互联（教师端） | `/#/admin` 的「师生互联」页签 | 回复提问、批复预约并给具体时间与地点 |
-| 教师后台 | `/#/admin` | 邀请码、案例审核、材料批阅、展位管理、拓展材料、师生互联 |
+| 教师后台 | `/#/admin` | 邀请码、案例审核、材料批阅、MPA 作业批阅、展位管理、拓展材料、师生互联 |
 
 ## 内容规则
 
@@ -160,6 +165,22 @@ MPA课程AI辅学项目开发/
 - **Word 里的表格要还原成 Markdown 表**：mammoth 自带的 markdown 输出不认表格，会把单元格拍平成
   竖排段落，所以改走它的 HTML 输出，再用 `src/lib/docx.js` 里的小转换器落到 Markdown
   （只处理 mammoth 真会吐的那套标签，不追求通用 HTML→Markdown）。单元格内的 `|` 会转义成 `\|`。
+
+### MPA 作业
+
+- 入口是首页地图下方的作业气泡，点开直接进编辑器；手机上主导航也留了一条入口。
+- 学生手动填 **姓名、学号、作业日期、问题题干**，答案用 Markdown 写，工具栏与实时预览在手机
+  和电脑上都可用。姓名与学号与账号昵称分开存：昵称随时可改，批阅时老师看的是交这份作业时
+  写的那个名字与学号。
+- 一份作业可以交多次（按次计），**批阅前都能改、能撤回**；一旦教师批阅即锁定，要重交另写一份。
+  撤回是硬删除，只允许在未批阅时发生。
+- 作业**不公开**：只有学生本人与教师 / 管理员可见，没有「所有人可见」分支，也不进任何公开列表。
+- 后台「MPA 作业批阅」按 **0–10 分**评分（11 档，取整数）；评语**可选**，不写评语也能直接点
+  「完成批阅」。批阅写 `reviewed_at`，`updated_at` 只记学生改稿，两者不要混用。
+- 限流按**账号**计（提交 12 次 / 10 分钟、改稿 30 次 / 10 分钟），不按 IP。
+- 服务端上限：题干 4,000 字、正文 40,000 字符、评语 2,000 字；学号只收字母、数字与短横线。
+- 学生端有本机草稿（`localStorage`，键 `homework:draft:<id|new>`）与姓名 / 学号记忆
+  （`homework:identity`），换设备不带走，提交成功即清空草稿。
 
 ### 留言与评语
 
@@ -214,6 +235,9 @@ works      id, kind, title, course, term, group_name, members, summary, links_js
            reviewer_id, reviewer_name, reviewed_at, featured, featured_at,
            created_at, updated_at
 work_files id, work_id, owner_id, file_name, mime, size, storage(r2|kv), created_at
+homework   id, author_id, author_name, student_name, student_no, assigned_date,
+           problem, body, status(submitted|graded), score(0–10), comment,
+           reviewer_id, reviewer_name, reviewed_at, created_at, updated_at
 qa_threads id, student_id, student_name, subject, status(open|replied), awaiting(staff|student),
            message_count, last_body, created_at, updated_at
 qa_messages id, thread_id, author_id, author_name, author_role, body, created_at

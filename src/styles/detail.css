@@ -548,7 +548,11 @@
    ============================================================ */
 
 .admin {
-  padding: clamp(40px, 6vw, 72px) 0 120px;
+  /* 只写纵向内边距：.admin 与 .shell 在同一个元素上，
+     写成 padding 简写会把 .shell 的左右留白一起清零，
+     手机上后台内容会贴到屏幕边缘（实测 390px 下卡片顶到 0）。 */
+  padding-top: clamp(40px, 6vw, 72px);
+  padding-bottom: 120px;
 }
 
 .admin__head {

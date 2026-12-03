@@ -32,8 +32,14 @@
   .ctrl,
   .layer-btn,
   .admin__tab,
-  .nav__link--mobile {
+  .nav__link--mobile,
+  .hw-score__chip {
     min-height: 44px;
+  }
+
+  /* 作业评分档位是方按钮，宽也要够 44，11 档才不会误点到隔壁 */
+  .hw-score__chip {
+    min-width: 44px;
   }
 
   /* 圆形小按钮：用伪元素把热区扩到 44 而不改观感 */

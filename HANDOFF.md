@@ -3,7 +3,8 @@
 > 给下一位接手这个仓库的人/agent 看的。目标：读完这一份，能在半小时内把项目跑起来、知道哪些地方碰过、哪些坑别踩第二遍。
 > 规范类文档（必须遵守）是 `CLAUDE.md`（工程约定）、`DESIGN.md`（视觉体系）、`PLAN.md`（架构与选型）。本文件只补充「当下状态 + 运行手册 + 踩过的坑 + 下一步」。
 >
-> 最后更新：2026-11-26 · 对应提交 `ea17ccf`
+> 最后更新：2026-12-03 · MPA 作业（本地完整实现 + 走查通过，改动尚未提交；迁移 0015 只在本地跑过）；
+> 同批还改了首页地图的窄屏 HUD（图层切换与缩放分列两角、触屏隐藏倍率读数），也未提交
 
 ---
 
@@ -37,14 +38,15 @@ git push origin main                                             # 触发部署�
 
 ## 2. 功能地图
 
-八个学生端入口 + 一个教师后台。导航顺序：案例地图 / 协作工作台 / 课堂展示 / 材料提交 / 文献共读 / 调研足迹。
+九个学生端入口 + 一个教师后台。导航顺序：案例地图 / 协作工作台 / 课堂展示 / 材料提交 / 文献共读 / 调研足迹。
 
 | 模块 | 路由 | 做什么 | 关键文件 | 主要表 |
 | --- | --- | --- | --- | --- |
-| 案例地图 | `#/`、`#/case/:id` | 首页首屏。SVG 浮雕中国地图 + 光点，点光点出浮卡，进案例详情 | `pages/atlas.js`、`components/map.js` | `cases` |
+| 案例地图 | `#/`、`#/case/:id` | 首页首屏。SVG 浮雕中国地图 + 光点，点光点出浮卡，进案例详情；地图下方是 MPA 作业气泡 | `pages/atlas.js`、`components/map.js` | `cases` |
 | 协作工作台 | `#/`（区块 `#studio`） | 与模型对话检索材料 → 右侧写 1000–1500 字梗概 → 提交（自动质检） | `pages/studio.js`、`api/chat/*`、`lib/review.js` | `cases` |
 | 课堂展示 | `#/`（区块 `#slides`）、`#/slide/:id` | 展示墙：教师放上来的材料 + 历史展位，含投影模式与讨论 | `pages/slides.js`、`pages/detail.js` | `works`、`slides`、`comments` |
 | 材料提交 | `#/works`、`#/works/new`、`#/works/:id`、`#/works/:id/edit` | 学生交案例报告/课件/读书报告/文献评析；教师批阅三档结论；择优上展示板；附件在线预览（PDF 内嵌 + Word 转网页排版） | `pages/works.js`、`pages/work-editor.js`、`api/works/*`、`lib/works.js`、`components/doc-preview.js` | `works`、`work_files` |
+| MPA 作业 | `#/homework`、`#/homework/new`、`#/homework/:id`、`#/homework/:id/edit` | 地图下方气泡进入带工具栏的 Markdown 编辑器；手填姓名/学号/日期/题干；教师按 0–10 分批阅（评语可选，可只点完成） | `pages/homework.js`、`pages/homework-editor.js`、`lib/md-toolbar.js`、`api/homework/*`、`lib/homework.js` | `homework` |
 | 文献共读 | `#/`（区块 `#blog`）、`#/reading/:id` | 方法论文献：划线、边注、脉络图、讨论 | `pages/blog.js`、`pages/reading.js`、`api/readings/*` | `annotations`、`comments` |
 | 调研足迹 | `#/`（区块 `#field`）、`#/field/:id`、`#/field/new`、`#/field/:id/edit` | 图文游记：Markdown 双栏编辑、压图上传、点图放大；作者与教师可改稿 | `pages/field.js`、`pages/survey.js`、`pages/survey-editor.js` | `surveys`、`survey_images` |
 | 个人页 | `#/me` | 昵称、头像、改密码、我的作品/材料/调研 | `pages/me.js` | `users` |
@@ -127,7 +129,7 @@ FROM users WHERE username='e2eadmin';
 
 ### 4.4 数据库迁移
 
-迁移目录 `migrations/0001…0013`。**上线前必须先核对线下记账与线上真实结构**，这个坑已经踩过一次，详见 `CLAUDE.md`「数据库迁移」：
+迁移目录 `migrations/0001…0015`。**上线前必须先核对线下记账与线上真实结构**，这个坑已经踩过一次，详见 `CLAUDE.md`「数据库迁移」：
 
 ```powershell
 npx wrangler d1 execute innovation-localgov --remote --command "SELECT name FROM d1_migrations ORDER BY name"
@@ -184,6 +186,7 @@ CLI 不提供「查看 Pages 项目绑定」的命令，可以只读查 API。�
 | 手机 390px | 无头 Chrome | 登出可用、菜单点后收起、调研编辑器无横向溢出、触控热区 44px |
 | R2 绑定 | Cloudflare API 只读查询 | `FILES → innovation-works` 已挂 |
 | 师生互联（2026-11-28 新增） | 接口 36 项 + CDP 页面走查（本地全栈） | 三角色权限、私信往返、周三/周四限制、超额与重复拦截、时段防撞 409、撤回后时段回到可约、后台页签角标、月历选日期与占用标注、390px 无溢出；**线上需先跑 0014 迁移才可用** |
+| MPA 作业（2026-12-03 新增） | 接口 48 项 + CDP 页面走查 41 项（本地全栈） | 气泡在地图下方且点击进编辑器、姓名/日期预填、12 个工具栏动作、Markdown 实时预览、字数与草稿、390px 无横向溢出且输入框 ≥16px、11 档评分与「不写评语直接完成」、学生回看 7/10 与无评语说明、批阅后不可改、观察员看不到气泡、后台 390px 评分档 44px、改稿预填与保存、已批阅打不开编辑器；**线上需先跑 0015 迁移才可用** |
 
 ### 5.2 没有验到的（下一位优先补）
 
@@ -245,10 +248,11 @@ CLI 不提供「查看 Pages 项目绑定」的命令，可以只读查 API。�
 ## 7. 下一步（建议顺序）
 
 1. **线上验一次 AI 全链路**（P0）：注册/借一个账号，在工作台提交一条真实案例，确认质检回写、状态自动转 `published`、地图出现光点；再打开一篇文献看脉络图是否生成。任何一环 503，先查 Pages secrets 是否同步（`wrangler pages secret list --project-name innovation-localgov`）。
-2. **师生互联上线前先跑迁移**：`npx wrangler d1 migrations apply innovation-localgov --remote`（只会应用 0014，本地已验过）。没跑迁移时 `/api/questions`、`/api/office-hours` 会返回 503 并提示执行 0014，后台角标显示为 0。
-3. **把 QA 脚本落进仓库**（P1）：这一轮的走查脚本都是临时写在 `%TEMP%` 的一次性文件（用 CDP 直连本机 Chrome，无 Playwright 依赖）。建议整理成 `scripts/qa/*.mjs` + 一个 `run-all`，覆盖：登录四角色、六个模块主流程、链接连通性、导航落点、390px 关键页。这样下一轮改动能一条命令回归。
-4. **三条可忽略级小项**（P2）：320px 展位网格、缺 skip link、骨架屏圆角 2px 与圆角阶梯不一致。
-5. **可能的功能缺口**（需要和用户确认优先级）：
+2. **MPA 作业上线前先跑迁移 0015**：`npx wrangler d1 migrations apply innovation-localgov --remote`（只会应用 `0015_homework.sql`，本地已验过）。没跑迁移时 `/api/homework` 返回 503 并提示执行 0015，首页气泡与后台页签角标会点开报错、角标为 0。
+3. **师生互联上线前先跑迁移**：`npx wrangler d1 migrations apply innovation-localgov --remote`（只会应用 0014，本地已验过）。没跑迁移时 `/api/questions`、`/api/office-hours` 会返回 503 并提示执行 0014，后台角标显示为 0。
+4. **把 QA 脚本落进仓库**（P1）：这一轮的走查脚本都是临时写在 `%TEMP%` 的一次性文件（用 CDP 直连本机 Chrome，无 Playwright 依赖）。建议整理成 `scripts/qa/*.mjs` + 一个 `run-all`，覆盖：登录四角色、六个模块主流程、链接连通性、导航落点、390px 关键页。这样下一轮改动能一条命令回归。
+5. **三条可忽略级小项**（P2）：320px 展位网格、缺 skip link、骨架屏圆角 2px 与圆角阶梯不一致。
+6. **可能的功能缺口**（需要和用户确认优先级）：
    - 教师端批量操作（批量退回/批量上墙）与按学期导出成绩/提交名单——现在只能逐个点。
    - 缺交名单：系统没有「班级名单」概念，教师无法知道谁没交。
    - 批阅后的通知：现在没有邮件/站内提醒，学生只能自己回来看。
@@ -288,6 +292,10 @@ POST   /api/survey-images                      GET /api/survey-images/:id
 GET    /api/works?mine=1|?queue=1|?featured=1 GET /api/works/:id
 POST   /api/works                              PUT /api/works/:id      PATCH /api/works/:id（教师批阅）
 DELETE /api/works/:id（撤回/归档）              POST /api/works/files   GET /api/works/files/:id
+GET    /api/homework?mine=1|?queue=1|?summary=1 POST /api/homework
+GET    /api/homework/:id                       PUT /api/homework/:id（本人改稿）
+PATCH  /api/homework/:id（教师批阅，score 0–10，comment 可选）
+DELETE /api/homework/:id（本人撤回，仅限未批阅）
 GET    /api/readings/:id/mindmap               GET|POST /api/readings/:id/annotations
 GET|POST /api/comments                         POST /api/views
 GET    /api/posts?limit=                       GET /api/posts/:id
@@ -306,6 +314,7 @@ PATCH  /api/admin/users/:id                    { role?, status?, resetPassword? 
 - `surveys`：不跑质检；`updated_at` 只在真正编辑过之后才有值；`status` ∈ published / hidden。
 - `works`：`status` ∈ submitted / returned / reviewed / archived；`verdict` ∈ excellent / pass / return；`comment_public` 控制评语是否随作品公开；`featured` 决定是否上展示板。
 - `work_files`：`storage` 记 `r2` / `kv`（历史附件可能落在 KV，按此字段取），`work_id` 为空表示还没挂到材料上（24 小时后由 `pruneOrphanWorkFiles` 清理）。
+- `homework`：`status` ∈ submitted / graded；`score` 0–10 整数；`comment` 可空；`updated_at` 只记学生改稿（批阅不动它，批阅时间写 `reviewed_at`）。作业不公开，只有本人与教师/管理员能读。
 - `survey_images`：BLOB 直接存 D1，`survey_id` 为空表示草稿图（一天后由 `pruneOrphanImages` 清理）。
 - `comments`：`target_type` ∈ case / slide / post / reading / work；`author_role='ai'` 是模型评语，不进普通留言流。
 - `users.must_change_password`：1 = 管理员重置过口令、还没改成自己的，此时 `_middleware.js` 挡掉除认证外的所有接口。
@@ -317,6 +326,7 @@ src/main.js              路由表、页面挂载、访问埋点、启动流程�
 src/lib/router.js        hash 路由 + scrollToSection（含三层落点保护）
 src/lib/dom.js           esc / el / toast / confirmDialog（焦点环 + aria）/ zhWords / 日期
 src/lib/markdown.js      marked + DOMPurify；renderProse 把独占段落的图立成 figure
+src/lib/md-toolbar.js    Markdown 工具栏（标题/强调/列表/链接/代码/整理分段 + Ctrl/⌘ 快捷键）
 src/lib/docx.js          Word → Markdown（表格还原、图片丢弃计数）
 src/lib/image.js         上传前压图（长边 1600，WebP 优先）
 src/lib/api.js           所有请求都走这里；surveys / works / workFiles 等业务域
@@ -335,6 +345,7 @@ functions/lib/http.js    ok / fail / readJson（带上限）/ rateLimit（内存
 functions/lib/auth.js    会话（KV）、PBKDF2、角色判定、缺列降级
 functions/lib/db.js      D1 访问层（cases / surveys / slides / posts / comments / 调研配图）
 functions/lib/works.js   材料提交（works / work_files / 归属校验 / 孤儿清理）
+functions/lib/homework.js MPA 作业（homework 表、姓名/学号/日期校验、0–10 分归一）
 functions/lib/blobstore.js R2 优先、KV 兜底；扩展名 + 文件头双检
 functions/lib/review.js  案例质检与展位评语的提示词与解析
 functions/lib/llm.js     DeepSeek / Fireworks 适配

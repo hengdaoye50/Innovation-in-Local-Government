@@ -8,6 +8,7 @@ import "./styles/detail.css";
 import "./styles/reading.css";
 import "./styles/field.css";
 import "./styles/works.css";
+import "./styles/homework.css";
 import "./styles/connect.css";
 import "./styles/layers.css";
 import "./styles/auth.css";
@@ -38,6 +39,8 @@ import { mountSurveyDetail } from "./pages/survey.js";
 import { mountSurveyEditor } from "./pages/survey-editor.js";
 import { mountWorks, mountWorkDetail } from "./pages/works.js";
 import { mountWorkEditor } from "./pages/work-editor.js";
+import { mountHomework, mountHomeworkDetail } from "./pages/homework.js";
+import { mountHomeworkEditor } from "./pages/homework-editor.js";
 import { mountConnect } from "./pages/connect.js";
 import { mountReading } from "./pages/reading.js";
 import { mountCaseDetail } from "./pages/case.js";
@@ -148,12 +151,35 @@ async function renderWorkEdit({ id }) {
   await mountWorkEditor(app.querySelector("#detail-root"), id);
 }
 
+/* —————————————— MPA 作业 —————————————— */
+
+async function renderHomework() {
+  app.innerHTML = `<main id="detail-root"></main>`;
+  await mountHomework(app.querySelector("#detail-root"));
+}
+
+async function renderHomeworkDetail({ id }) {
+  app.innerHTML = `<main id="detail-root"></main>`;
+  await mountHomeworkDetail(app.querySelector("#detail-root"), id);
+}
+
+async function renderHomeworkNew() {
+  app.innerHTML = `<main id="detail-root"></main>`;
+  await mountHomeworkEditor(app.querySelector("#detail-root"));
+}
+
+async function renderHomeworkEdit({ id }) {
+  app.innerHTML = `<main id="detail-root"></main>`;
+  await mountHomeworkEditor(app.querySelector("#detail-root"), id);
+}
+
 async function renderConnect() {
   app.innerHTML = `<div id="detail-root"></div>`;
   mountConnect(app.querySelector("#detail-root"));
 }
 
-async function renderLogin() {  document.body.classList.add("page-auth");
+async function renderLogin() {
+  document.body.classList.add("page-auth");
   app.innerHTML = `<main id="detail-root"></main>`;
   mountAuth(app.querySelector("#detail-root"));
 }
@@ -195,6 +221,10 @@ route("/works", renderWorks);
 route("/works/new", renderWorkNew);
 route("/works/:id/edit", renderWorkEdit);
 route("/works/:id", renderWorkDetail);
+route("/homework", renderHomework);
+route("/homework/new", renderHomeworkNew);
+route("/homework/:id/edit", renderHomeworkEdit);
+route("/homework/:id", renderHomeworkDetail);
 route("/connect", renderConnect);
 route("/login", renderLogin);
 route("/admin", renderAdmin);
@@ -230,6 +260,8 @@ const PAGE_TITLES = {
   "/field/new": "记录一次调研",
   "/works": "材料提交",
   "/works/new": "提交材料",
+  "/homework": "MPA 作业",
+  "/homework/new": "交作业",
   "/connect": "师生互联",
 };
 

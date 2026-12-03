@@ -72,6 +72,34 @@ export function atlasSection() {
         <div class="map-focus-card" data-focus-card hidden></div>
         <div class="atlas__drawer" hidden></div>
       </div>
+
+      <!-- 地图下方的作业气泡：MPA 学生多数在手机上，这里给一个不用翻导航的入口 -->
+      <div class="shell atlas__dock" data-hw-dock>
+        <a class="hw-bubble" href="#/homework/new">
+          <span class="hw-bubble__seal" aria-hidden="true">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.2"
+              stroke-linecap="round" stroke-linejoin="round">
+              <path d="M4 20l4.2-1 10-10a2.12 2.12 0 0 0-3-3l-10 10L4 20Z" />
+              <path d="M13.6 6.4l3 3" />
+              <path d="M4 20l1-4.2" opacity=".55" />
+            </svg>
+          </span>
+          <span class="hw-bubble__body">
+            <span class="hw-bubble__kicker">MPA 课程作业</span>
+            <span class="hw-bubble__title">作业提交与批阅</span>
+            <span class="hw-bubble__note">
+              带工具栏的 Markdown 编辑器，电脑与手机同一套；提交后教师按 10 分制给分。
+            </span>
+          </span>
+          <span class="hw-bubble__go">
+            打开编辑器
+            <svg viewBox="0 0 12 8" aria-hidden="true">
+              <path d="M1 4h10M8 1l3 3-3 3" stroke-linecap="round" stroke-linejoin="round" />
+            </svg>
+          </span>
+        </a>
+        <a class="atlas__dock-link" href="#/homework">我的作业与分数 →</a>
+      </div>
     </section>
   `;
 }
@@ -79,6 +107,12 @@ export function atlasSection() {
 export async function mountAtlas(root) {
   const section = qs("#atlas", root);
   if (!section) return null;
+
+  // 观察员只读，交不了作业：气泡留在这里只会点进去撞 403
+  if (getState().user?.role === "observer") {
+    const dock = qs("[data-hw-dock]", section);
+    if (dock) dock.hidden = true;
+  }
 
   const canvasHost = qs(".map-canvas", section);
   const drawer = qs(".atlas__drawer", section);

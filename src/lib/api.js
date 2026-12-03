@@ -165,6 +165,22 @@ export const workFiles = {
   url: (id) => `/api/works/files/${encodeURIComponent(id)}`,
 };
 
+/* —— MPA 作业 —— */
+
+export const homework = {
+  // 自己交过的全部（待批阅 + 已批阅）
+  mine: (limit = 50) => api.get(`/api/homework?mine=1&limit=${limit}`),
+  // 教师批阅队列：status 为空表示全部
+  queue: (params = {}) => api.get(`/api/homework?queue=1&${workQuery(params)}`),
+  // 后台页签角标：只回计数
+  summary: () => api.get("/api/homework?summary=1"),
+  detail: (id) => api.get(`/api/homework/${encodeURIComponent(id)}`),
+  create: (payload) => api.post("/api/homework", payload),
+  update: (id, payload) => api.put(`/api/homework/${encodeURIComponent(id)}`, payload),
+  review: (id, payload) => api.patch(`/api/homework/${encodeURIComponent(id)}`, payload),
+  remove: (id) => api.del(`/api/homework/${encodeURIComponent(id)}`),
+};
+
 export const posts = {
   list: (params = {}) => {
     const q = new URLSearchParams(
