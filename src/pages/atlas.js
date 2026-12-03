@@ -87,9 +87,6 @@ export function atlasSection() {
           <span class="hw-bubble__body">
             <span class="hw-bubble__kicker">MPA 课程作业</span>
             <span class="hw-bubble__title">作业提交与批阅</span>
-            <span class="hw-bubble__note">
-              带工具栏的 Markdown 编辑器，电脑与手机同一套；提交后教师按 10 分制给分。
-            </span>
           </span>
           <span class="hw-bubble__go">
             打开编辑器

@@ -94,13 +94,6 @@
   color: var(--ink);
 }
 
-.hw-bubble__note {
-  max-width: 46em;
-  font-size: 12.5px;
-  line-height: 1.65;
-  color: var(--ink-2);
-}
-
 .hw-bubble__go {
   flex: 0 0 auto;
   margin-left: auto;
@@ -700,10 +693,6 @@
 
   .hw-bubble__body {
     flex: 1 1 200px;
-  }
-
-  .hw-bubble__note {
-    font-size: 12px;
   }
 
   .hw-bubble__go {
