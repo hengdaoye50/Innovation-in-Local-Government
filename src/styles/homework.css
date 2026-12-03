@@ -422,12 +422,36 @@
   color: var(--ink);
 }
 
-.hw-editor__lede {
-  margin: 0;
-  max-width: 46em;
-  font-size: 13.5px;
-  line-height: 1.85;
+/* 写作 / 预览：单栏时单独占一行，不再挤进工具栏里跟按钮抢位置 */
+.hw-editor__views {
+  display: none;
+  gap: 6px;
+  justify-content: flex-end;
+  margin: 0 0 10px;
+}
+
+.hw-view {
+  min-width: 84px;
+  height: 36px;
+  padding: 0 16px;
+  border: 1px solid var(--line-2);
+  border-radius: var(--radius-sm);
+  background: var(--paper-raised);
+  font-size: 12.5px;
   color: var(--ink-2);
+  transition: color var(--dur-fast) var(--ease), border-color var(--dur-fast) var(--ease),
+    background var(--dur-fast) var(--ease);
+}
+
+.hw-view:hover {
+  color: var(--plum);
+  border-color: var(--line-strong);
+}
+
+.hw-view.is-on {
+  border-color: var(--plum);
+  background: rgba(126, 12, 110, 0.08);
+  color: var(--plum-deep);
 }
 
 .hw-editor__meta {
@@ -668,13 +692,34 @@
 
 /* —————— 响应 —————— */
 
-/* 写作 / 预览切换在 ≤1080 才出现，出现时就放到工具栏最前：
-   放末尾时窄屏会折到最后一两行，正好被吸底的提交栏压住。 */
+/* 单栏（≤1080）才需要写作 / 预览切换；预览区自己的小标这时也多余 */
 @media (max-width: 1080px) {
-  .hw-editor .field-editor__views {
-    order: -1;
-    margin-left: 0;
-    margin-right: auto;
+  .hw-editor__views {
+    display: flex;
+  }
+
+  .hw-editor .field-editor__preview-label {
+    display: none;
+  }
+}
+
+/* 平板与窄窗口：10 个工具排成一行，等宽 */
+@media (max-width: 1080px) and (min-width: 621px) {
+  .hw-editor__toolbar {
+    display: grid;
+    grid-template-columns: repeat(10, minmax(0, 1fr));
+    gap: 6px;
+  }
+
+  .hw-editor__toolbar .field-editor__toolgroup {
+    display: contents;
+  }
+
+  .hw-editor__toolbar .tool {
+    width: 100%;
+    height: 40px;
+    padding: 0 4px;
+    font-size: 12px;
   }
 }
 
@@ -734,6 +779,14 @@
     grid-column: 1 / -1;
   }
 
+  /* 手机上吸底提交栏会压住编辑区顶部（内容短时尤其明显），改为跟随文档流 */
+  .hw-editor .field-editor__foot {
+    position: static;
+    margin-top: 18px;
+    padding: 14px 0 6px;
+    background: none;
+  }
+
   .hw-queue__filters {
     flex-direction: column;
     align-items: stretch;
@@ -752,6 +805,36 @@
 
   .hw-bubble__title {
     font-size: 18px;
+  }
+
+  .hw-editor__views {
+    margin-bottom: 8px;
+  }
+
+  .hw-view {
+    flex: 1;
+    min-width: 0;
+    height: 42px;
+  }
+
+  /* 10 个工具排成 5 × 2 的等宽格子，每格约 64px，标签都是 2–3 字 */
+  .hw-editor__toolbar {
+    display: grid;
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+    gap: 6px;
+    padding: 10px 0;
+  }
+
+  .hw-editor__toolbar .field-editor__toolgroup {
+    display: contents;
+  }
+
+  .hw-editor__toolbar .tool {
+    width: 100%;
+    height: 44px;
+    padding: 0 2px;
+    font-size: 12px;
+    white-space: nowrap;
   }
 
   .hw-queue__row {

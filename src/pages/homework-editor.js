@@ -118,8 +118,7 @@ export async function mountHomeworkEditor(root, id = "") {
   /* —— 预览、字数、草稿 —— */
 
   const refreshPreview = () => {
-    preview.innerHTML =
-      renderMarkdown(bodyInput.value) || `<p class="field-editor__empty">左边写，这里出排版。</p>`;
+    preview.innerHTML = renderMarkdown(bodyInput.value);
   };
 
   const refreshCounters = () => {
@@ -128,7 +127,6 @@ export async function mountHomeworkEditor(root, id = "") {
     const words = zhWords(body);
     counters.innerHTML = `
       <span class="${chars > MAX_BODY - 2000 ? "is-short" : ""}">正文 ${words} 字 · ${chars} / ${MAX_BODY} 字符</span>
-      <span>题干 ${[...problemInput.value].length} 字</span>
     `;
     if (problemCount) problemCount.textContent = `${[...problemInput.value].length} / ${MAX_PROBLEM}`;
   };
@@ -306,7 +304,7 @@ export async function mountHomeworkEditor(root, id = "") {
   refreshCounters();
   refreshPreview();
 
-  document.title = item ? "改作业 · MPA 作业" : "交作业 · MPA 作业";
+  document.title = "作业编辑 · MPA 作业";
 }
 
 /* ————————— 模板 ————————— */
@@ -320,29 +318,31 @@ function editorHtml(item) {
           <a class="detail__back" href="${editing ? `#/homework/${esc(item.id)}` : "#/homework"}">
             ${editing ? "回到这份作业" : "回到我的作业"}
           </a>
-          <span class="field-editor__state mono" data-save-state>还没提交</span>
+          <span class="field-editor__state mono" data-save-state>${
+            editing
+              ? item?.updatedAt
+                ? `上次修改于 ${esc(item.updatedAt.slice(0, 10))}`
+                : "已提交"
+              : "还没提交"
+          }</span>
         </div>
 
         <div class="field-editor__draft" data-draft-bar hidden></div>
 
         <header class="hw-editor__head">
           <div class="screen-ordinal">MPA 作业</div>
-          <h1 class="hw-editor__title">${editing ? "改这份作业" : "交一份作业"}</h1>
-          <p class="hw-editor__lede">
-            姓名、学号与题干照实填，答案是当场手写的内容。正文支持 Markdown，
-            工具栏在手机上也能用；提交后进入教师批阅，按 10 分制给分。
-          </p>
+          <h1 class="hw-editor__title">作业编辑</h1>
 
           <div class="hw-editor__meta">
             <label class="field field--tight">
               <span class="field__label">姓名</span>
               <input class="input" data-name maxlength="30" autocomplete="name"
-                placeholder="张三" value="${esc(item?.studentName || "")}" />
+                value="${esc(item?.studentName || "")}" />
             </label>
             <label class="field field--tight">
               <span class="field__label">学号</span>
               <input class="input" data-no maxlength="30" inputmode="text" autocomplete="off"
-                spellcheck="false" placeholder="2024…" value="${esc(item?.studentNo || "")}" />
+                spellcheck="false" value="${esc(item?.studentNo || "")}" />
             </label>
             <label class="field field--tight hw-editor__date">
               <span class="field__label">日期</span>
@@ -352,37 +352,35 @@ function editorHtml(item) {
 
           <label class="field field--tight hw-editor__problem">
             <span class="field__label">问题题干 <span class="meta mono" data-problem-count>0 / ${MAX_PROBLEM}</span></span>
-            <textarea class="textarea" data-problem rows="3" maxlength="${MAX_PROBLEM}"
-              placeholder="把题目抄一遍，或写清这次要回答的问题。老师批阅时先看这一栏。">${esc(
-                item?.problem || ""
-              )}</textarea>
+            <textarea class="textarea" data-problem rows="3" maxlength="${MAX_PROBLEM}">${esc(
+              item?.problem || ""
+            )}</textarea>
           </label>
         </header>
 
         <div class="field-editor__toolbar hw-editor__toolbar" role="toolbar" aria-label="Markdown 工具栏" data-toolbar>
           <div class="field-editor__toolgroup">
-            <button class="tool" type="button" data-md-tool="h2" title="小标题">H2</button>
-            <button class="tool" type="button" data-md-tool="h3" title="次级标题">H3</button>
-            <button class="tool" type="button" data-md-tool="bold" title="加粗（Ctrl/⌘ + B）"><b>B</b></button>
-            <button class="tool" type="button" data-md-tool="italic" title="斜体（Ctrl/⌘ + I）"><i>I</i></button>
+            <button class="tool" type="button" data-md-tool="h2" title="小标题">标题</button>
+            <button class="tool" type="button" data-md-tool="bold" title="加粗（Ctrl/⌘ + B）">加粗</button>
+            <button class="tool" type="button" data-md-tool="italic" title="斜体（Ctrl/⌘ + I）">斜体</button>
           </div>
           <div class="field-editor__toolgroup">
             <button class="tool" type="button" data-md-tool="quote" title="引用">引用</button>
-            <button class="tool" type="button" data-md-tool="ul" title="无序列表">• 列表</button>
-            <button class="tool" type="button" data-md-tool="ol" title="有序列表">1. 列表</button>
+            <button class="tool" type="button" data-md-tool="ul" title="无序列表">列表</button>
+            <button class="tool" type="button" data-md-tool="ol" title="有序列表">编号</button>
           </div>
           <div class="field-editor__toolgroup">
             <button class="tool" type="button" data-md-tool="link" title="链接（Ctrl/⌘ + K）">链接</button>
             <button class="tool" type="button" data-md-tool="code" title="行内代码">代码</button>
             <button class="tool" type="button" data-md-tool="codeblock" title="代码块">代码块</button>
-            <button class="tool" type="button" data-md-tool="hr" title="分隔线">—</button>
             <button class="tool" type="button" data-md-tool="tidy"
               title="整理分段：把只有单换行的一整片文字按段落拆开">整理</button>
           </div>
-          <div class="field-editor__views">
-            <button class="tool is-on" type="button" data-view-btn="write">写作</button>
-            <button class="tool" type="button" data-view-btn="preview">预览</button>
-          </div>
+        </div>
+
+        <div class="hw-editor__views" role="group" aria-label="写作与预览">
+          <button class="hw-view is-on" type="button" data-view-btn="write">写作</button>
+          <button class="hw-view" type="button" data-view-btn="preview">预览</button>
         </div>
 
         <div class="field-editor__panes">
@@ -392,9 +390,6 @@ function editorHtml(item) {
               data-body
               maxlength="${MAX_BODY}"
               spellcheck="false"
-              placeholder="在这里写答案。
-
-空一行分段；工具栏可以加小标题、加粗、列表与引用。"
             >${esc(item?.body || "")}</textarea>
           </div>
           <div class="field-editor__pane field-editor__pane--preview">

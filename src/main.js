@@ -261,7 +261,7 @@ const PAGE_TITLES = {
   "/works": "材料提交",
   "/works/new": "提交材料",
   "/homework": "MPA 作业",
-  "/homework/new": "交作业",
+  "/homework/new": "作业编辑",
   "/connect": "师生互联",
 };
 
