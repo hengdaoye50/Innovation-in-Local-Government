@@ -1583,6 +1583,7 @@ async function renderWorksQueue(panel) {
 /* ————————— MPA 作业批阅 ————————— */
 
 const HW_STATUS = {
+  draft: { text: "暂存", cls: "tag--quiet" },
   submitted: { text: "待批阅", cls: "tag--warn" },
   graded: { text: "已批阅", cls: "tag--ok" },
 };

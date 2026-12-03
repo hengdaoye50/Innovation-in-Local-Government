@@ -140,7 +140,10 @@
 /* —————— 我的作业（列表） —————— */
 
 .hw {
-  padding: clamp(24px, 4vw, 44px) 0 clamp(64px, 8vw, 110px);
+  /* 只写纵向内边距：.hw 与 .shell 在同一个元素上，
+     写成 padding 简写会把 .shell 的左右留白一起清零（手机上列表会贴边）。 */
+  padding-top: clamp(24px, 4vw, 44px);
+  padding-bottom: clamp(64px, 8vw, 110px);
   max-width: 980px;
 }
 
@@ -398,6 +401,17 @@
   border: 1px dashed var(--line-2);
   border-radius: var(--radius);
   background: var(--paper-2);
+  font-size: 13.5px;
+  line-height: 1.85;
+  color: var(--ink-2);
+}
+
+.hw-drafting {
+  margin-top: 30px;
+  padding: 16px 20px;
+  border: 1px dashed var(--line-gold);
+  border-radius: var(--radius);
+  background: rgba(196, 162, 101, 0.07);
   font-size: 13.5px;
   line-height: 1.85;
   color: var(--ink-2);
@@ -756,6 +770,15 @@
   .hw-row {
     grid-template-columns: minmax(0, 1fr);
     gap: 12px;
+  }
+
+  .hw__head-actions {
+    width: 100%;
+  }
+
+  .hw__head-actions .btn {
+    width: 100%;
+    justify-content: center;
   }
 
   .hw-row__side {

@@ -177,6 +177,10 @@ export const homework = {
   detail: (id) => api.get(`/api/homework/${encodeURIComponent(id)}`),
   create: (payload) => api.post("/api/homework", payload),
   update: (id, payload) => api.put(`/api/homework/${encodeURIComponent(id)}`, payload),
+  // 暂存：不校验完整字段，也不进教师队列
+  createDraft: (payload) => api.post("/api/homework", { ...payload, draft: true }),
+  saveDraft: (id, payload) =>
+    api.put(`/api/homework/${encodeURIComponent(id)}`, { ...payload, draft: true }),
   review: (id, payload) => api.patch(`/api/homework/${encodeURIComponent(id)}`, payload),
   remove: (id) => api.del(`/api/homework/${encodeURIComponent(id)}`),
 };

@@ -67,7 +67,11 @@ export async function mountHomeworkEditor(root, id = "") {
   const draftBar = page.querySelector("[data-draft-bar]");
   const statusEl = page.querySelector("[data-status]");
   const submitBtn = page.querySelector("[data-submit]");
+  const stashBtn = page.querySelector("[data-stash]");
   const today = formatDate(new Date());
+
+  // 新写的作业第一次暂存后才有 id：后续的暂存与提交都认这个 id
+  let savedId = item?.id || "";
 
   const identity = readIdentity();
   const user = getState().user;
@@ -135,7 +139,7 @@ export async function mountHomeworkEditor(root, id = "") {
     if (!dirty) return;
     try {
       localStorage.setItem(
-        draftKey(id),
+        draftKey(savedId),
         JSON.stringify({ ...readFields(), savedAt: Date.now() })
       );
       const at = new Date();
@@ -174,7 +178,7 @@ export async function mountHomeworkEditor(root, id = "") {
 
   /* —— 草稿恢复 —— */
 
-  const saved = readDraft(id);
+  const saved = readDraft(savedId);
   const draftDiffers =
     saved &&
     hasContent(saved) &&
@@ -202,7 +206,7 @@ export async function mountHomeworkEditor(root, id = "") {
       toast("已接着上次的草稿");
     });
     draftBar.querySelector("[data-draft-drop]").addEventListener("click", () => {
-      clearDraft(id);
+      clearDraft(savedId);
       draftBar.hidden = true;
     });
   }
@@ -215,6 +219,56 @@ export async function mountHomeworkEditor(root, id = "") {
     event.returnValue = "";
   };
   window.addEventListener("beforeunload", beforeUnload);
+
+  /* —— 暂存：不校验完整性，也不进教师队列 —— */
+
+  const saveDraft = async () => {
+    const fields = readFields();
+    if (!fields.name && !fields.no && !fields.problem.trim() && !fields.body.trim()) {
+      toast("先写一点再暂存", { type: "error" });
+      return;
+    }
+
+    if (stashBtn) stashBtn.disabled = true;
+    statusEl.textContent = "暂存中…";
+    statusEl.dataset.state = "";
+    try {
+      const payload = {
+        studentName: fields.name,
+        studentNo: fields.no,
+        date: fields.date,
+        problem: fields.problem,
+        body: fields.body,
+      };
+      const res = savedId
+        ? await homeworkApi.saveDraft(savedId, payload)
+        : await homeworkApi.createDraft(payload);
+
+      if (!savedId && res?.id) {
+        savedId = res.id;
+        item = item || { id: res.id, status: "draft" };
+        // 内容已经在服务器上了，清掉「新建」那条本机草稿，免得下次开新作业又被弹出来
+        clearDraft("");
+        // 换成这份暂存的编辑地址：刷新、返回列表再点进来，都能接着写
+        window.history.replaceState(null, "", `#/homework/${res.id}/edit`);
+      }
+
+      const at = new Date();
+      saveState.textContent = `已暂存 · ${String(at.getHours()).padStart(2, "0")}:${String(
+        at.getMinutes()
+      ).padStart(2, "0")}`;
+      statusEl.textContent = "已暂存";
+      dirty = false;
+      toast("已暂存，下次回来接着写");
+    } catch (err) {
+      statusEl.textContent = err.message || "没能暂存";
+      statusEl.dataset.state = "err";
+    } finally {
+      if (stashBtn) stashBtn.disabled = false;
+    }
+  };
+
+  stashBtn?.addEventListener("click", saveDraft);
 
   /* —— 提交 —— */
 
@@ -257,7 +311,7 @@ export async function mountHomeworkEditor(root, id = "") {
     }
 
     submitBtn.disabled = true;
-    statusEl.textContent = item ? "保存中…" : "提交中…";
+    statusEl.textContent = "提交中…";
     statusEl.dataset.state = "";
     try {
       const payload = {
@@ -267,14 +321,15 @@ export async function mountHomeworkEditor(root, id = "") {
         problem: fields.problem.trim(),
         body: fields.body,
       };
-      const res = item
-        ? await homeworkApi.update(item.id, payload)
+      const res = savedId
+        ? await homeworkApi.update(savedId, payload)
         : await homeworkApi.create(payload);
+      const wasDraft = !savedId || item?.status === "draft";
       writeIdentity({ name: fields.name, no: fields.no });
-      clearDraft(id);
+      clearDraft(savedId);
       dirty = false;
-      toast(item ? "改好了，教师那边会看到新稿" : "已提交，等教师批阅");
-      window.location.hash = `/homework/${res.id || item?.id}`;
+      toast(wasDraft ? "已提交，等教师批阅" : "改好了，教师那边会看到新稿");
+      window.location.hash = `/homework/${res.id || savedId}`;
     } catch (err) {
       statusEl.textContent = err.message || "没能提交";
       statusEl.dataset.state = "err";
@@ -298,7 +353,7 @@ export async function mountHomeworkEditor(root, id = "") {
       });
       if (!yes) return;
     }
-    window.location.hash = item ? `/homework/${item.id}` : "/homework";
+    window.location.hash = savedId ? `/homework/${savedId}` : "/homework";
   });
 
   refreshCounters();
@@ -311,6 +366,9 @@ export async function mountHomeworkEditor(root, id = "") {
 
 function editorHtml(item) {
   const editing = Boolean(item);
+  const draft = item?.status === "draft";
+  const canStash = !editing || draft;
+  const needSubmit = !editing || draft;
   return `
     <main class="detail-page">
       <form class="shell field-editor hw-editor" data-editor data-view="write" novalidate data-form>
@@ -320,9 +378,13 @@ function editorHtml(item) {
           </a>
           <span class="field-editor__state mono" data-save-state>${
             editing
-              ? item?.updatedAt
-                ? `上次修改于 ${esc(item.updatedAt.slice(0, 10))}`
-                : "已提交"
+              ? draft
+                ? item?.updatedAt
+                  ? `上次暂存于 ${esc(item.updatedAt.slice(0, 10))}`
+                  : "暂存中"
+                : item?.updatedAt
+                  ? `上次修改于 ${esc(item.updatedAt.slice(0, 10))}`
+                  : "已提交"
               : "还没提交"
           }</span>
         </div>
@@ -403,8 +465,13 @@ function editorHtml(item) {
           <div class="field-editor__status" data-status></div>
           <div class="field-editor__foot-actions">
             <button class="btn btn--quiet btn--sm" type="button" data-cancel>取消</button>
+            ${
+              canStash
+                ? `<button class="btn btn--quiet btn--sm" type="button" data-stash>暂存</button>`
+                : ""
+            }
             <button class="btn btn--primary" type="button" data-submit>
-              ${editing ? "保存修改" : "提交作业"}
+              ${needSubmit ? "提交作业" : "保存修改"}
             </button>
           </div>
         </footer>

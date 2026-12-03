@@ -46,7 +46,7 @@ git push origin main                                             # 触发部署�
 | 协作工作台 | `#/`（区块 `#studio`） | 与模型对话检索材料 → 右侧写 1000–1500 字梗概 → 提交（自动质检） | `pages/studio.js`、`api/chat/*`、`lib/review.js` | `cases` |
 | 课堂展示 | `#/`（区块 `#slides`）、`#/slide/:id` | 展示墙：教师放上来的材料 + 历史展位，含投影模式与讨论 | `pages/slides.js`、`pages/detail.js` | `works`、`slides`、`comments` |
 | 材料提交 | `#/works`、`#/works/new`、`#/works/:id`、`#/works/:id/edit` | 学生交案例报告/课件/读书报告/文献评析；教师批阅三档结论；择优上展示板；附件在线预览（PDF 内嵌 + Word 转网页排版） | `pages/works.js`、`pages/work-editor.js`、`api/works/*`、`lib/works.js`、`components/doc-preview.js` | `works`、`work_files` |
-| MPA 作业 | `#/homework`、`#/homework/new`、`#/homework/:id`、`#/homework/:id/edit` | 地图下方气泡进入带工具栏的 Markdown 编辑器；手填姓名/学号/日期/题干；教师按 0–10 分批阅（评语可选，可只点完成） | `pages/homework.js`、`pages/homework-editor.js`、`lib/md-toolbar.js`、`api/homework/*`、`lib/homework.js` | `homework` |
+| MPA 作业 | `#/homework`、`#/homework/new`、`#/homework/:id`、`#/homework/:id/edit` | 地图下方气泡进入带工具栏的 Markdown 编辑器；手填姓名/学号/日期/题干；可暂存并继续写；教师按 0–10 分批阅（评语可选，可只点完成） | `pages/homework.js`、`pages/homework-editor.js`、`lib/md-toolbar.js`、`api/homework/*`、`lib/homework.js` | `homework` |
 | 文献共读 | `#/`（区块 `#blog`）、`#/reading/:id` | 方法论文献：划线、边注、脉络图、讨论 | `pages/blog.js`、`pages/reading.js`、`api/readings/*` | `annotations`、`comments` |
 | 调研足迹 | `#/`（区块 `#field`）、`#/field/:id`、`#/field/new`、`#/field/:id/edit` | 图文游记：Markdown 双栏编辑、压图上传、点图放大；作者与教师可改稿 | `pages/field.js`、`pages/survey.js`、`pages/survey-editor.js` | `surveys`、`survey_images` |
 | 个人页 | `#/me` | 昵称、头像、改密码、我的作品/材料/调研 | `pages/me.js` | `users` |
@@ -186,7 +186,7 @@ CLI 不提供「查看 Pages 项目绑定」的命令，可以只读查 API。�
 | 手机 390px | 无头 Chrome | 登出可用、菜单点后收起、调研编辑器无横向溢出、触控热区 44px |
 | R2 绑定 | Cloudflare API 只读查询 | `FILES → innovation-works` 已挂 |
 | 师生互联（2026-11-28 新增） | 接口 36 项 + CDP 页面走查（本地全栈） | 三角色权限、私信往返、周三/周四限制、超额与重复拦截、时段防撞 409、撤回后时段回到可约、后台页签角标、月历选日期与占用标注、390px 无溢出；**线上需先跑 0014 迁移才可用** |
-| MPA 作业（2026-12-03 新增） | 接口 48 项 + CDP 页面走查 41 项（本地全栈） | 气泡在地图下方且点击进编辑器、姓名/日期预填、10 个工具栏动作、Markdown 实时预览、字数与草稿、390px 无横向溢出且输入框 ≥16px、11 档评分与「不写评语直接完成」、学生回看 7/10 与无评语说明、批阅后不可改、观察员看不到气泡、后台 390px 评分档 44px、改稿预填与保存、已批阅打不开编辑器；**线上需先跑 0015 迁移才可用** |
+| MPA 作业（2026-12-03 新增） | 接口 62 项 + CDP 页面走查 46 项（本地全栈） | 气泡在地图下方且点击进编辑器、姓名/日期预填、10 个工具栏动作、Markdown 实时预览、字数、390px 无横向溢出且输入框 ≥16px、11 档评分与「不写评语直接完成」、学生回看 7/10 与无评语说明、批阅后不可改、观察员看不到气泡、后台 390px 评分档 44px、改稿预填与保存、暂存→列表→继续写→提交、暂存不进队列；**线上需先跑 0015 迁移才可用** |
 
 ### 5.2 没有验到的（下一位优先补）
 
@@ -292,10 +292,10 @@ POST   /api/survey-images                      GET /api/survey-images/:id
 GET    /api/works?mine=1|?queue=1|?featured=1 GET /api/works/:id
 POST   /api/works                              PUT /api/works/:id      PATCH /api/works/:id（教师批阅）
 DELETE /api/works/:id（撤回/归档）              POST /api/works/files   GET /api/works/files/:id
-GET    /api/homework?mine=1|?queue=1|?summary=1 POST /api/homework
-GET    /api/homework/:id                       PUT /api/homework/:id（本人改稿）
+GET    /api/homework?mine=1|?queue=1|?summary=1 POST /api/homework（正文带 draft:true 即暂存）
+GET    /api/homework/:id                       PUT /api/homework/:id（本人改稿；draft:true 继续暂存）
 PATCH  /api/homework/:id（教师批阅，score 0–10，comment 可选）
-DELETE /api/homework/:id（本人撤回，仅限未批阅）
+DELETE /api/homework/:id（本人撤回，暂存或未批阅的提交）
 GET    /api/readings/:id/mindmap               GET|POST /api/readings/:id/annotations
 GET|POST /api/comments                         POST /api/views
 GET    /api/posts?limit=                       GET /api/posts/:id
@@ -314,7 +314,7 @@ PATCH  /api/admin/users/:id                    { role?, status?, resetPassword? 
 - `surveys`：不跑质检；`updated_at` 只在真正编辑过之后才有值；`status` ∈ published / hidden。
 - `works`：`status` ∈ submitted / returned / reviewed / archived；`verdict` ∈ excellent / pass / return；`comment_public` 控制评语是否随作品公开；`featured` 决定是否上展示板。
 - `work_files`：`storage` 记 `r2` / `kv`（历史附件可能落在 KV，按此字段取），`work_id` 为空表示还没挂到材料上（24 小时后由 `pruneOrphanWorkFiles` 清理）。
-- `homework`：`status` ∈ submitted / graded；`score` 0–10 整数；`comment` 可空；`updated_at` 只记学生改稿（批阅不动它，批阅时间写 `reviewed_at`）。作业不公开，只有本人与教师/管理员能读。
+- `homework`：`status` ∈ draft / submitted / graded；`score` 0–10 整数；`comment` 可空；`updated_at` 只记学生改稿（批阅不动它，批阅时间写 `reviewed_at`）。`draft` 只有本人可见，不进教师队列；从暂存提交时 `created_at` 换成提交时间、`updated_at` 清空。
 - `survey_images`：BLOB 直接存 D1，`survey_id` 为空表示草稿图（一天后由 `pruneOrphanImages` 清理）。
 - `comments`：`target_type` ∈ case / slide / post / reading / work；`author_role='ai'` 是模型评语，不进普通留言流。
 - `users.must_change_password`：1 = 管理员重置过口令、还没改成自己的，此时 `_middleware.js` 挡掉除认证外的所有接口。

@@ -6,6 +6,7 @@ import { getState } from "../lib/store.js";
 import { SITE } from "../components/chrome.js";
 
 const STATUS = {
+  draft: { text: "暂存", cls: "tag--quiet" },
   submitted: { text: "待批阅", cls: "tag--warn" },
   graded: { text: "已批阅", cls: "tag--ok" },
 };
@@ -20,7 +21,7 @@ export function scoreBadge(score, { large = false } = {}) {
 }
 
 const problemTitle = (text) => {
-  const firstLine = String(text || "").trim().split("\n")[0] || "没有题干的作业";
+  const firstLine = String(text || "").trim().split("\n")[0] || "未填题干";
   return firstLine.length > 60 ? `${firstLine.slice(0, 60)}…` : firstLine;
 };
 
@@ -43,6 +44,8 @@ export async function mountHomework(root) {
     return;
   }
 
+  const drafts = items.filter((w) => w.status === "draft").length;
+  const submittedCount = items.length - drafts;
   const pending = items.filter((w) => w.status === "submitted").length;
   const graded = items.filter((w) => w.status === "graded");
   const average = graded.length
@@ -65,8 +68,9 @@ export async function mountHomework(root) {
     </header>
 
     <div class="hw__stats">
-      <span class="hw__stat"><b>${items.length}</b> 份已交</span>
+      <span class="hw__stat"><b>${submittedCount}</b> 份已交</span>
       <span class="hw__stat"><b>${pending}</b> 份待批阅</span>
+      ${drafts ? `<span class="hw__stat"><b>${drafts}</b> 份暂存</span>` : ""}
       ${
         average
           ? `<span class="hw__stat"><b>${esc(average)}</b> 平均分（${graded.length} 份）</span>`
@@ -92,29 +96,37 @@ export async function mountHomework(root) {
 
 function rowHtml(item) {
   const status = STATUS[item.status] || STATUS.submitted;
+  const draft = item.status === "draft";
   const words = Number(item.bodyLength) || 0;
+  const href = draft
+    ? `#/homework/${esc(item.id)}/edit`
+    : `#/homework/${esc(item.id)}`;
+  const savedAt = (item.updatedAt || item.createdAt || "").slice(0, 10);
   return `
     <article class="hw-row reveal">
       <div class="hw-row__main">
         <div class="hw-row__meta">
           <span class="tag ${status.cls}">${status.text}</span>
           <span class="meta mono">${esc(item.date)}</span>
-          <span class="meta">${esc(item.studentName)} · 学号 <span class="mono">${esc(
-            item.studentNo
-          )}</span></span>
+          ${item.studentName ? `<span class="meta">${esc(item.studentName)}</span>` : ""}
+          ${item.studentNo ? `<span class="meta mono">学号 ${esc(item.studentNo)}</span>` : ""}
         </div>
-        <a class="hw-row__title" href="#/homework/${esc(item.id)}">${esc(
+        <a class="hw-row__title" href="${href}">${esc(
           problemTitle(item.problemExcerpt)
         )}</a>
-        <div class="hw-row__note">答案 ${words} 字符${item.updatedAt ? " · 交后改过" : ""}</div>
+        <div class="hw-row__note">${
+          draft ? `暂存 · 正文 ${words} 字符` : `答案 ${words} 字符${item.updatedAt ? " · 交后改过" : ""}`
+        }</div>
       </div>
       <div class="hw-row__side">
         ${scoreBadge(item.score)}
-        <span class="meta mono">${esc((item.createdAt || "").slice(0, 10))} 交</span>
+        <span class="meta mono">${draft ? `上次暂存 ${esc(savedAt)}` : `${esc(savedAt)} 交`}</span>
         ${
-          item.canEdit
-            ? `<a class="btn btn--quiet btn--sm" href="#/homework/${esc(item.id)}/edit">改一改</a>`
-            : ""
+          draft
+            ? `<a class="btn btn--quiet btn--sm" href="${href}">继续写</a>`
+            : item.canEdit
+              ? `<a class="btn btn--quiet btn--sm" href="${href}/edit">改一改</a>`
+              : ""
         }
       </div>
     </article>
@@ -147,6 +159,9 @@ export async function mountHomeworkDetail(root, id) {
 
   const status = STATUS[item.status] || STATUS.submitted;
   const graded = item.status === "graded";
+  const draft = item.status === "draft";
+  const stamp = (item.createdAt || "").replace("T", " ").slice(0, 16);
+  const edited = (item.updatedAt || "").replace("T", " ").slice(0, 16);
 
   root.innerHTML = `
     <main class="detail-page">
@@ -164,36 +179,59 @@ export async function mountHomeworkDetail(root, id) {
             <h1 class="detail__title">${esc(problemTitle(item.problem))}</h1>
             <div class="detail__meta">
               <span class="tag ${status.cls}">${status.text}</span>
-              <span class="meta">${esc(item.studentName)}</span>
-              <span class="meta mono">学号 ${esc(item.studentNo)}</span>
-              <span class="meta mono">${esc((item.createdAt || "").slice(0, 10))} 交</span>
-              ${item.updatedAt ? `<span class="meta mono">${esc(item.updatedAt.slice(0, 10))} 改</span>` : ""}
+              ${item.studentName ? `<span class="meta">${esc(item.studentName)}</span>` : ""}
+              ${item.studentNo ? `<span class="meta mono">学号 ${esc(item.studentNo)}</span>` : ""}
+              <span class="meta mono">${
+                draft ? `上次暂存 ${esc(edited || stamp)}` : `${esc(stamp)} 交`
+              }</span>
+              ${!draft && item.updatedAt ? `<span class="meta mono">${esc(edited)} 改</span>` : ""}
             </div>
             ${
               item.canEdit
                 ? `<div class="hw-detail__actions">
-                    <a class="btn btn--ghost btn--sm" href="#/homework/${esc(item.id)}/edit">改一改</a>
-                    <button class="btn btn--quiet btn--sm" type="button" data-withdraw>撤回</button>
+                    <a class="btn btn--ghost btn--sm" href="#/homework/${esc(item.id)}/edit">${
+                      draft ? "继续写" : "改一改"
+                    }</a>
+                    <button class="btn btn--quiet btn--sm" type="button" data-withdraw>${
+                      draft ? "删除" : "撤回"
+                    }</button>
                   </div>`
                 : ""
             }
           </header>
 
           <dl class="hw-facts">
-            <div><dt>姓名</dt><dd>${esc(item.studentName)}</dd></div>
-            <div><dt>学号</dt><dd class="mono">${esc(item.studentNo)}</dd></div>
+            <div><dt>姓名</dt><dd>${esc(item.studentName || "—")}</dd></div>
+            <div><dt>学号</dt><dd class="mono">${esc(item.studentNo || "—")}</dd></div>
             <div><dt>作业日期</dt><dd class="mono">${esc(item.date)}</dd></div>
-            <div><dt>提交时间</dt><dd class="mono">${esc(
-              (item.createdAt || "").replace("T", " ").slice(0, 16)
+            <div><dt>${draft ? "上次暂存" : "提交时间"}</dt><dd class="mono">${esc(
+              draft ? edited || stamp : stamp
             )}</dd></div>
           </dl>
 
-          <section class="hw-prompt">
-            <div class="eyebrow">题干</div>
-            <p class="hw-prompt__text">${esc(item.problem)}</p>
-          </section>
+          ${
+            draft
+              ? `<section class="hw-drafting">
+                  <div class="eyebrow">暂存</div>
+                  <p>还没有提交，教师看不到这份作业。补齐后点「提交作业」。</p>
+                </section>`
+              : ""
+          }
 
-          <div class="detail__body md hw-detail__body">${renderMarkdown(item.body)}</div>
+          ${
+            item.problem
+              ? `<section class="hw-prompt">
+                  <div class="eyebrow">题干</div>
+                  <p class="hw-prompt__text">${esc(item.problem)}</p>
+                </section>`
+              : ""
+          }
+
+          ${
+            item.body
+              ? `<div class="detail__body md hw-detail__body">${renderMarkdown(item.body)}</div>`
+              : ""
+          }
 
           ${
             graded
@@ -213,10 +251,12 @@ export async function mountHomeworkDetail(root, id) {
                     )} 批阅
                   </div>
                 </section>`
-              : `<section class="hw-pending">
-                  <div class="eyebrow">等待批阅</div>
-                  <p>教师还没看这份作业。批阅之前可以随时回来修改。</p>
-                </section>`
+              : draft
+                ? ""
+                : `<section class="hw-pending">
+                    <div class="eyebrow">等待批阅</div>
+                    <p>教师还没看这份作业。批阅之前可以随时回来修改。</p>
+                  </section>`
           }
         </div>
       </article>
@@ -225,18 +265,20 @@ export async function mountHomeworkDetail(root, id) {
 
   root.querySelector("[data-withdraw]")?.addEventListener("click", async () => {
     const yes = await confirmDialog({
-      title: "撤回这份作业",
-      html: `<p>撤回后这份作业会被删除，教师那边也不再看到。想重交要重新写一份。</p>`,
-      confirmText: "撤回",
+      title: draft ? "删除这份暂存" : "撤回这份作业",
+      html: draft
+        ? `<p>删除后这份暂存就没了，不能恢复。</p>`
+        : `<p>撤回后这份作业会被删除，教师那边也不再看到。想重交要重新写一份。</p>`,
+      confirmText: draft ? "删除" : "撤回",
       danger: true,
     });
     if (!yes) return;
     try {
       await homeworkApi.remove(item.id);
-      toast("已撤回");
+      toast(draft ? "已删除" : "已撤回");
       window.location.hash = "/homework";
     } catch (err) {
-      toast(err.message || "撤回失败", { type: "error" });
+      toast(err.message || "操作失败", { type: "error" });
     }
   });
 

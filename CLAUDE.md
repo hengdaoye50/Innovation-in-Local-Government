@@ -124,7 +124,7 @@ MPA课程AI辅学项目开发/
 | 材料详情 | `/#/works/:id` | 附件下载、PDF 内嵌预览与 Word 转网页排版预览、教师批阅结论与评语 |
 | 提交与改稿 | `/#/works/new`、`/#/works/:id/edit` | 类型、课程学期、组别、说明、附件、外链 |
 | MPA 作业 | `/#/homework` | 首页地图下方的作业气泡入口；我的作业列表、分数与评语 |
-| 作业编写 | `/#/homework/new`、`/#/homework/:id/edit` | 姓名 / 学号 / 日期 / 题干 + Markdown 正文，带工具栏、预览、本机草稿 |
+| 作业编写 | `/#/homework/new`、`/#/homework/:id/edit` | 姓名 / 学号 / 日期 / 题干 + Markdown 正文，带工具栏、预览、暂存、本机草稿 |
 | MPA 作业批阅（教师端） | `/#/admin` 的「MPA 作业批阅」页签 | 看学生姓名与学号，0–10 分，评语可选，点「完成批阅」即结束 |
 | 师生互联 | `/#/connect` | 一对一提问（私信往返）+ office hour 预约申请；顶栏右上角入口 |
 | 师生互联（教师端） | `/#/admin` 的「师生互联」页签 | 回复提问、批复预约并给具体时间与地点 |
@@ -174,6 +174,9 @@ MPA课程AI辅学项目开发/
   写的那个名字与学号。
 - 一份作业可以交多次（按次计），**批阅前都能改、能撤回**；一旦教师批阅即锁定，要重交另写一份。
   撤回是硬删除，只允许在未批阅时发生。
+- **暂存**（`status = draft`）只有本人看得到：不进教师队列、不计入「已交」，姓名学号题干都可以只填一半。
+  点「提交作业」时才做完整校验并转成 `submitted`；从暂存转提交会把 `created_at` 换成提交时间，
+  `updated_at` 清空（这不是「交后改过」）。
 - 作业**不公开**：只有学生本人与教师 / 管理员可见，没有「所有人可见」分支，也不进任何公开列表。
 - 后台「MPA 作业批阅」按 **0–10 分**评分（11 档，取整数）；评语**可选**，不写评语也能直接点
   「完成批阅」。批阅写 `reviewed_at`，`updated_at` 只记学生改稿，两者不要混用。
@@ -236,7 +239,7 @@ works      id, kind, title, course, term, group_name, members, summary, links_js
            created_at, updated_at
 work_files id, work_id, owner_id, file_name, mime, size, storage(r2|kv), created_at
 homework   id, author_id, author_name, student_name, student_no, assigned_date,
-           problem, body, status(submitted|graded), score(0–10), comment,
+           problem, body, status(draft|submitted|graded), score(0–10), comment,
            reviewer_id, reviewer_name, reviewed_at, created_at, updated_at
 qa_threads id, student_id, student_name, subject, status(open|replied), awaiting(staff|student),
            message_count, last_body, created_at, updated_at

@@ -13,11 +13,13 @@ import {
   getHomework,
   insertHomework,
   updateHomework,
+  publishHomework,
   gradeHomework,
   deleteHomework,
   countHomework,
   readHomeworkPayload,
   validateHomeworkPayload,
+  validateDraftPayload,
   normalizeScore,
   MAX_COMMENT,
 } from "../../lib/homework.js";
@@ -26,14 +28,17 @@ const QUEUE_STATUS = new Set(["submitted", "graded"]);
 
 function canView(item, session) {
   if (!item || !session) return false;
+  // 暂存只有本人能看到：教师也不该在批阅路上遇见半成品
+  if (item.status === "draft") return item.authorId === session.id;
   return isStaff(session) || item.authorId === session.id;
 }
 
 function shapeForViewer(item, session) {
+  const own = Boolean(session && item.authorId === session.id);
   return {
     ...item,
-    canEdit: Boolean(session && item.authorId === session.id && item.status === "submitted"),
-    canGrade: Boolean(session && isStaff(session)),
+    canEdit: Boolean(own && (item.status === "submitted" || item.status === "draft")),
+    canGrade: Boolean(session && isStaff(session) && item.status !== "draft"),
   };
 }
 
@@ -77,6 +82,7 @@ export async function onRequest(context) {
           status: QUEUE_STATUS.has(status) ? status : "",
           q: url.searchParams.get("q") || "",
           limit: url.searchParams.get("limit") || 100,
+          includeDrafts: false,
         });
         return ok({
           items: items.map((item) => shapeForViewer(item, session)),
@@ -97,8 +103,10 @@ export async function onRequest(context) {
       const limit = rateLimit(`homework:${session.id}`, { limit: 12, windowMs: 10 * 60_000 });
       if (!limit.allowed) return fail("交得太频繁了，过一会儿再试", 429);
 
-      const data = readHomeworkPayload(await readJson(request, 300_000));
-      const verdict = validateHomeworkPayload(data);
+      const body = await readJson(request, 300_000);
+      const data = readHomeworkPayload(body);
+      const asDraft = Boolean(body.draft);
+      const verdict = asDraft ? validateDraftPayload(data) : validateHomeworkPayload(data);
       if (!verdict.ok) return fail(verdict.message);
 
       const id = randomId("hw");
@@ -107,11 +115,12 @@ export async function onRequest(context) {
         id,
         ...data,
         date: verdict.date,
+        status: asDraft ? "draft" : "submitted",
         authorId: session.id,
         authorName: session.displayName || session.username,
         now,
       });
-      return ok({ id, status: "submitted" });
+      return ok({ id, status: asDraft ? "draft" : "submitted" });
     }
 
     /* —— 详情 —— */
@@ -123,7 +132,7 @@ export async function onRequest(context) {
       return ok(shapeForViewer(item, session));
     }
 
-    /* —— 学生改稿 —— */
+    /* —— 学生改稿 / 暂存 / 从暂存提交 —— */
     if (first && !second && request.method === "PUT") {
       const session = await getSession(env, request);
       if (!session) return fail("请先登录", 401);
@@ -132,7 +141,7 @@ export async function onRequest(context) {
       const item = await getHomework(env, first);
       if (!item) return fail("这份作业不存在", 404);
       if (item.authorId !== session.id) return fail("只能改自己交的作业", 403);
-      if (item.status !== "submitted") {
+      if (item.status !== "submitted" && item.status !== "draft") {
         return fail("教师已经批阅过了，这份作业不能再改", 409);
       }
 
@@ -142,12 +151,20 @@ export async function onRequest(context) {
       });
       if (!limit.allowed) return fail("改得太频繁了，过一会儿再试", 429);
 
-      const data = readHomeworkPayload(await readJson(request, 300_000));
-      const verdict = validateHomeworkPayload(data);
+      const body = await readJson(request, 300_000);
+      const data = readHomeworkPayload(body);
+      // 已经是暂存的，再存一次仍是暂存；点提交则改为正式提交
+      const stayingDraft = item.status === "draft" && Boolean(body.draft);
+      const verdict = stayingDraft ? validateDraftPayload(data) : validateHomeworkPayload(data);
       if (!verdict.ok) return fail(verdict.message);
 
-      await updateHomework(env, first, { ...data, date: verdict.date, now: new Date().toISOString() });
-      return ok({ id: first, status: "submitted" });
+      const payload = { ...data, date: verdict.date, now: new Date().toISOString() };
+      if (item.status === "draft" && !stayingDraft) {
+        await publishHomework(env, first, payload);
+      } else {
+        await updateHomework(env, first, payload, { status: stayingDraft ? "draft" : "" });
+      }
+      return ok({ id: first, status: stayingDraft ? "draft" : "submitted" });
     }
 
     /* —— 教师批阅 —— */
@@ -158,6 +175,7 @@ export async function onRequest(context) {
 
       const item = await getHomework(env, first);
       if (!item) return fail("这份作业不存在", 404);
+      if (item.status === "draft") return fail("这份作业还没有提交，不能批阅", 409);
 
       const body = await readJson(request, 12_000);
       const score = normalizeScore(body.score);
@@ -185,7 +203,7 @@ export async function onRequest(context) {
       const item = await getHomework(env, first);
       if (!item) return fail("这份作业不存在", 404);
       if (item.authorId !== session.id) return fail("只能撤回自己交的作业", 403);
-      if (item.status !== "submitted") {
+      if (item.status !== "submitted" && item.status !== "draft") {
         return fail("教师已经批阅过了，这份作业不能撤回", 409);
       }
 

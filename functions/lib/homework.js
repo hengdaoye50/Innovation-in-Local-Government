@@ -82,13 +82,17 @@ function safeQuery(value) {
 
 export async function listHomework(
   env,
-  { authorId = 0, status = "", q = "", limit = 100 } = {}
+  { authorId = 0, status = "", q = "", limit = 100, includeDrafts = true } = {}
 ) {
   const where = [];
   const args = [];
   if (authorId) {
     where.push("author_id = ?");
     args.push(authorId);
+  }
+  // 教师队列永远不收暂存：没交的东西不该出现在批阅列表里
+  if (!includeDrafts) {
+    where.push("status IN ('submitted', 'graded')");
   }
   if (status) {
     where.push("status = ?");
@@ -118,7 +122,7 @@ export async function insertHomework(env, data) {
     `INSERT INTO homework
        (id, author_id, author_name, student_name, student_no, assigned_date,
         problem, body, status, created_at)
-     VALUES (?, ?, ?, ?, ?, ?, ?, ?, 'submitted', ?)`
+     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
   )
     .bind(
       data.id,
@@ -129,17 +133,45 @@ export async function insertHomework(env, data) {
       data.date,
       data.problem,
       data.body,
+      data.status || "submitted",
       data.now
     )
     .run();
 }
 
-/** 学生改稿：批阅之前都能改，改完仍是待批阅，不另起一份 */
-export async function updateHomework(env, id, data) {
+/**
+ * 学生改稿 / 暂存 / 从暂存提交。
+ * status 传 'submitted' 表示这次是从暂存转正式提交；不传则保持原状态。
+ */
+export async function updateHomework(env, id, data, { status = "" } = {}) {
   await env.DB.prepare(
     `UPDATE homework
         SET student_name = ?, student_no = ?, assigned_date = ?, problem = ?, body = ?,
-            updated_at = ?
+            status = COALESCE(?, status), updated_at = ?
+      WHERE id = ?`
+  )
+    .bind(
+      data.studentName,
+      data.studentNo,
+      data.date,
+      data.problem,
+      data.body,
+      status || null,
+      data.now,
+      id
+    )
+    .run();
+}
+
+/**
+ * 从暂存转正式提交：created_at 换成提交时间（列表与队列按它排序），
+ * updated_at 清空——这不是「交后改过」，是第一次正式交。
+ */
+export async function publishHomework(env, id, data) {
+  await env.DB.prepare(
+    `UPDATE homework
+        SET student_name = ?, student_no = ?, assigned_date = ?, problem = ?, body = ?,
+            status = 'submitted', created_at = ?, updated_at = NULL
       WHERE id = ?`
   )
     .bind(
@@ -181,12 +213,15 @@ export async function countHomework(env) {
   const { results } = await env.DB.prepare(
     "SELECT status, COUNT(*) AS n FROM homework GROUP BY status"
   ).all();
-  const counts = { submitted: 0, graded: 0, total: 0 };
+  const counts = { submitted: 0, graded: 0, drafts: 0, total: 0 };
   for (const row of results || []) {
+    const n = Number(row.n) || 0;
     if (row.status === "submitted" || row.status === "graded") {
-      counts[row.status] = Number(row.n) || 0;
+      counts[row.status] = n;
+      counts.total += n;
+    } else if (row.status === "draft") {
+      counts.drafts = n;
     }
-    counts.total += Number(row.n) || 0;
   }
   return counts;
 }
@@ -243,6 +278,20 @@ export function validateHomeworkPayload(data) {
   if ([...data.problem].length > MAX_PROBLEM) return bad(`题干最多 ${MAX_PROBLEM} 个字`);
   if (!data.body.trim()) return bad("答案正文还是空的");
   if ([...data.body].length > MAX_BODY) return bad(`正文最多 ${MAX_BODY} 个字符`);
+  return { ok: true, date: day.text };
+}
+
+/**
+ * 暂存只挡长度：姓名学号可以空着、题干正文可以只写一半，日期填错就落回今天。
+ * 暂存不进入教师队列，等学生点「提交作业」时再走 validateHomeworkPayload。
+ */
+export function validateDraftPayload(data) {
+  const bad = (message) => ({ ok: false, message });
+  if ([...data.studentName].length > MAX_NAME) return bad(`姓名最多 ${MAX_NAME} 个字`);
+  if ([...data.studentNo].length > 30) return bad("学号最多 30 个字符");
+  if ([...data.problem].length > MAX_PROBLEM) return bad(`题干最多 ${MAX_PROBLEM} 个字`);
+  if ([...data.body].length > MAX_BODY) return bad(`正文最多 ${MAX_BODY} 个字符`);
+  const day = parseDay(data.date) || parseDay(todayInShanghai());
   return { ok: true, date: day.text };
 }
 
