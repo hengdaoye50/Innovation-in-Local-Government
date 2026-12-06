@@ -511,6 +511,11 @@
   margin: 16px 0 20px;
 }
 
+/* 固定了类型的栏目（如政治学原理期中作业）只有课程 / 学期 / 状态三个筛选 */
+.works-queue__filters--3 {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+
 .works-queue__count {
   margin-bottom: 10px;
 }

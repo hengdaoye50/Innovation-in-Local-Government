@@ -10,5 +10,10 @@ export const WORK_KINDS = [
   { value: "slides", label: "课堂展示课件", hint: "汇报用的课件，建议另存一份 PDF" },
   { value: "reading-report", label: "读书报告", hint: "一本或一章书的读后报告" },
   { value: "lit-review", label: "文献评析", hint: "围绕一个问题的文献梳理与评析" },
+  {
+    value: "politics-midterm",
+    label: "《政治学原理》期中作业",
+    hint: "《政治学原理》课程的期中作业，按任课教师要求提交",
+  },
   { value: "other", label: "其他材料", hint: "不属于以上几类的课程材料" },
 ];

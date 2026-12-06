@@ -49,6 +49,7 @@ export function mountAdmin(root) {
         <button class="admin__tab is-on" data-tab="stats" role="tab">数据</button>
         <button class="admin__tab" data-tab="cases" role="tab">案例审核</button>
         <button class="admin__tab" data-tab="works" role="tab">材料批阅</button>
+        <button class="admin__tab" data-tab="midterm" role="tab">政治学原理</button>
         <button class="admin__tab" data-tab="homework" role="tab">
           MPA 作业批阅<b class="admin__tab-badge" data-homework-badge hidden></b>
         </button>
@@ -64,6 +65,7 @@ export function mountAdmin(root) {
       <section class="admin__panel" data-panel="stats"></section>
       <section class="admin__panel" data-panel="cases" hidden></section>
       <section class="admin__panel" data-panel="works" hidden></section>
+      <section class="admin__panel" data-panel="midterm" hidden></section>
       <section class="admin__panel" data-panel="homework" hidden></section>
       <section class="admin__panel" data-panel="slides" hidden></section>
       <section class="admin__panel" data-panel="posts" hidden></section>
@@ -77,6 +79,7 @@ export function mountAdmin(root) {
     stats: qs('[data-panel="stats"]', root),
     cases: qs('[data-panel="cases"]', root),
     works: qs('[data-panel="works"]', root),
+    midterm: qs('[data-panel="midterm"]', root),
     homework: qs('[data-panel="homework"]', root),
     slides: qs('[data-panel="slides"]', root),
     posts: qs('[data-panel="posts"]', root),
@@ -89,6 +92,12 @@ export function mountAdmin(root) {
     stats: () => renderStats(panels.stats),
     cases: () => renderCases(panels.cases),
     works: () => renderWorksQueue(panels.works),
+    midterm: () =>
+      renderWorksQueue(panels.midterm, {
+        kind: "politics-midterm",
+        title: "《政治学原理》期中作业",
+        hint: "只列《政治学原理》期中作业；批阅方式与其它材料一致：三档结论 + 一句评语，可放上展示板。",
+      }),
     homework: () => renderHomeworkQueue(panels.homework),
     slides: () => renderSlides(panels.slides),
     posts: () => renderPosts(panels.posts),
@@ -1309,20 +1318,22 @@ function fileSizeText(bytes) {
   return `${n} B`;
 }
 
-async function renderWorksQueue(panel) {
-  const filters = { course: "", term: "", kind: "", status: "submitted" };
+async function renderWorksQueue(panel, options = {}) {
+  const lockedKind = options.kind || "";
+  const title = options.title || "材料批阅";
+  const hint =
+    options.hint ||
+    "学生交上来的材料在这里审。三档结论（优秀 / 通过 / 退回）+ 一句评语；勾「放上展示板」后作品出现在课堂展示板上；评语是否一同公开由下方开关决定。";
+  const filters = { course: "", term: "", kind: lockedKind, status: "submitted" };
 
   panel.innerHTML = `
     <div class="card works-queue">
       <header class="admin__section-head">
-        <h3 class="h3">材料批阅</h3>
-        <p class="field__hint">
-          学生交上来的材料在这里审。三档结论（优秀 / 通过 / 退回）+ 一句评语；
-          勾「放上展示板」后作品出现在课堂展示板上；评语是否一同公开由下方开关决定。
-        </p>
+        <h3 class="h3">${esc(title)}</h3>
+        <p class="field__hint">${esc(hint)}</p>
       </header>
 
-      <div class="works-queue__filters">
+      <div class="works-queue__filters${lockedKind ? " works-queue__filters--3" : ""}">
         <select class="select" data-f-course>
           <option value="">全部课程</option>
           ${COURSES.map((c) => `<option value="${esc(c)}">${esc(c)}</option>`).join("")}
@@ -1331,10 +1342,14 @@ async function renderWorksQueue(panel) {
           <option value="">全部学期</option>
           ${TERMS.map((t) => `<option value="${esc(t)}">${esc(t)}</option>`).join("")}
         </select>
-        <select class="select" data-f-kind>
-          <option value="">全部类型</option>
-          ${WORK_KINDS.map((k) => `<option value="${k.value}">${k.label}</option>`).join("")}
-        </select>
+        ${
+          lockedKind
+            ? ""
+            : `<select class="select" data-f-kind>
+                <option value="">全部类型</option>
+                ${WORK_KINDS.map((k) => `<option value="${k.value}">${k.label}</option>`).join("")}
+              </select>`
+        }
         <select class="select" data-f-status>
           <option value="">全部状态</option>
           <option value="submitted" selected>待批阅</option>

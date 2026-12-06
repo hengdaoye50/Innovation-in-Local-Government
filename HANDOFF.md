@@ -3,7 +3,7 @@
 > 给下一位接手这个仓库的人/agent 看的。目标：读完这一份，能在半小时内把项目跑起来、知道哪些地方碰过、哪些坑别踩第二遍。
 > 规范类文档（必须遵守）是 `CLAUDE.md`（工程约定）、`DESIGN.md`（视觉体系）、`PLAN.md`（架构与选型）。本文件只补充「当下状态 + 运行手册 + 踩过的坑 + 下一步」。
 >
-> 最后更新：2026-12-03 · MPA 作业（本地完整实现 + 走查通过，改动尚未提交；迁移 0015 只在本地跑过）；
+> 最后更新：2026-12-06 · 材料提交新增《政治学原理》期中作业（后台独立页签，本地走查通过；改动尚未提交）；
 > 同批还改了首页地图的窄屏 HUD（图层切换与缩放分列两角、触屏隐藏倍率读数），也未提交
 
 ---
@@ -45,13 +45,13 @@ git push origin main                                             # 触发部署�
 | 案例地图 | `#/`、`#/case/:id` | 首页首屏。SVG 浮雕中国地图 + 光点，点光点出浮卡，进案例详情；地图下方是 MPA 作业气泡 | `pages/atlas.js`、`components/map.js` | `cases` |
 | 协作工作台 | `#/`（区块 `#studio`） | 与模型对话检索材料 → 右侧写 1000–1500 字梗概 → 提交（自动质检） | `pages/studio.js`、`api/chat/*`、`lib/review.js` | `cases` |
 | 课堂展示 | `#/`（区块 `#slides`）、`#/slide/:id` | 展示墙：教师放上来的材料 + 历史展位，含投影模式与讨论 | `pages/slides.js`、`pages/detail.js` | `works`、`slides`、`comments` |
-| 材料提交 | `#/works`、`#/works/new`、`#/works/:id`、`#/works/:id/edit` | 学生交案例报告/课件/读书报告/文献评析；教师批阅三档结论；择优上展示板；附件在线预览（PDF 内嵌 + Word 转网页排版） | `pages/works.js`、`pages/work-editor.js`、`api/works/*`、`lib/works.js`、`components/doc-preview.js` | `works`、`work_files` |
+| 材料提交 | `#/works`、`#/works/new`、`#/works/:id`、`#/works/:id/edit` | 学生交案例报告/课件/读书报告/文献评析/《政治学原理》期中作业；教师批阅三档结论；择优上展示板；附件在线预览（PDF 内嵌 + Word 转网页排版） | `pages/works.js`、`pages/work-editor.js`、`api/works/*`、`lib/works.js`、`components/doc-preview.js` | `works`、`work_files` |
 | MPA 作业 | `#/homework`、`#/homework/new`、`#/homework/:id`、`#/homework/:id/edit` | 地图下方气泡进入带工具栏的 Markdown 编辑器；手填姓名/学号/日期/题干；可暂存并继续写；教师按 0–10 分批阅（评语可选，可只点完成） | `pages/homework.js`、`pages/homework-editor.js`、`lib/md-toolbar.js`、`api/homework/*`、`lib/homework.js` | `homework` |
 | 文献共读 | `#/`（区块 `#blog`）、`#/reading/:id` | 方法论文献：划线、边注、脉络图、讨论 | `pages/blog.js`、`pages/reading.js`、`api/readings/*` | `annotations`、`comments` |
 | 调研足迹 | `#/`（区块 `#field`）、`#/field/:id`、`#/field/new`、`#/field/:id/edit` | 图文游记：Markdown 双栏编辑、压图上传、点图放大；作者与教师可改稿 | `pages/field.js`、`pages/survey.js`、`pages/survey-editor.js` | `surveys`、`survey_images` |
 | 个人页 | `#/me` | 昵称、头像、改密码、我的作品/材料/调研 | `pages/me.js` | `users` |
 | 强制改密 | 登录后自动接管 | 被重置过密码的账号先落在这一页，改完才放行其它功能 | `pages/password.js`、`functions/_middleware.js` | `users` |
-| 教师后台 | `#/admin` | 数据看板、案例审核、材料批阅、展位管理、拓展材料、邀请码、用户管理（角色、停用、重置密码为默认口令并强制改密） | `pages/admin.js`、`api/admin/*` | 全部 |
+| 教师后台 | `#/admin` | 数据看板、案例审核、材料批阅、政治学原理、MPA 作业批阅、展位管理、拓展材料、邀请码、用户管理（角色、停用、重置密码为默认口令并强制改密） | `pages/admin.js`、`api/admin/*` | 全部 |
 | 登录 | `#/login` | 登录 / 邀请码注册 | `pages/login.js`、`api/auth/*` | `users`、`invites` |
 
 四个角色：`admin` / `teacher` / `student` / `observer`（观察员只读，写接口一律 403）。
@@ -180,6 +180,7 @@ CLI 不提供「查看 Pages 项目绑定」的命令，可以只读查 API。�
 | 附件预览 | 浏览器（造了带图表与图片的 .docx） | 后台批阅面板与材料详情都能看 Word：标题/列表/表格/内嵌图片都在，两份附件可切页签，PDF 仍走内嵌；旧版 .doc 给下载提示；390px 无横向溢出；控制台无报错 |
 | 强制改密 | API + 浏览器 | 重置后登录落改密页（无导航），`/api/cases`、`/api/surveys`、留言、埋点全 403 且 `detail=password_change_required`，`me`/`password`/`logout` 放行；新密码取默认口令被拒；改完标记清零、旧会话失效、普通接口恢复 200；地址栏直接敲 `#/works` 也进不去；390px 无溢出；退出登录可用 |
 | 材料全链路 | 浏览器 | 提交 → 待批阅 → 教师批阅 → 上展示板 → 学生看到评语；归档后改稿被拒（409） |
+| 《政治学原理》期中作业（2026-12-05 新增） | 接口 6 项 + 页面走查 7 项（本地全栈） | 学生端类型选项与提交、详情 `kindLabel`；后台「政治学原理」页签只列该类型、类型筛选收起、通用材料批阅仍可按类型筛到；390px 无横向溢出 |
 | Word 导入 | 浏览器 | 表格还原成 Markdown 表（含单元格内 `|` 转义）、图片丢弃并提示张数、标题自动填 |
 | 全站链接 | 无头 Chrome 扫 17 个地址 | 区块锚点（`#studio` 等）、`#/xxx` 路由、404、空态都正常 |
 | 导航跳转 | 无头 Chrome 轨迹采样 | 落点稳定 64px；重叠点击不再互相拉扯；用户中途接管不被拽回 |
