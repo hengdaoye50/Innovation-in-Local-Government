@@ -75,7 +75,8 @@ MPA课程AI辅学项目开发/
 │   │                         # doc-preview（附件预览：PDF 内嵌 / Word 转网页排版）、
 │   │                         # calendar（月历与时段选择：师生互联的学生页与后台批复共用）
 │   └── lib/                  # api / router / store / dom / markdown / image（压图）/ docx（Word 转换）/
-│                             # md-toolbar（Markdown 工具栏）/ demo
+│                             # md-toolbar（Markdown 工具栏）/ zip（浏览器端打包）/
+│                             # work-export（材料留档导出）/ demo
 ├── public/
 │   ├── data/china.json       # 中国省级 GeoJSON（已修正环绕向，见 scripts/fix-geojson.mjs）
 │   ├── data/cities.json      # 省 / 地级市 / 区县 三级坐标索引（定位精度到区县）
@@ -128,7 +129,7 @@ MPA课程AI辅学项目开发/
 | MPA 作业批阅（教师端） | `/#/admin` 的「MPA 作业批阅」页签 | 看学生姓名与学号，0–10 分，评语可选，点「完成批阅」即结束 |
 | 师生互联 | `/#/connect` | 一对一提问（私信往返）+ office hour 预约申请；顶栏右上角入口 |
 | 师生互联（教师端） | `/#/admin` 的「师生互联」页签 | 回复提问、批复预约并给具体时间与地点 |
-| 教师后台 | `/#/admin` | 邀请码、案例审核、材料批阅、政治学原理、MPA 作业批阅、展位管理、拓展材料、师生互联 |
+| 教师后台 | `/#/admin` | 邀请码、案例审核、材料批阅（含按类型留档导出）、政治学原理、MPA 作业批阅、展位管理、拓展材料、师生互联 |
 
 ## 内容规则
 
@@ -289,6 +290,17 @@ office_hours id, student_id, student_name, topic, note, prefer_date, prefer_slot
   PDF 认 `%PDF-`，docx 认 zip 魔数，doc 认 OLE 魔数。改个后缀就想把别的格式混进来会直接被拒。
 - `FILES` 绑定缺失时 `blobstore.js` 自动退回 KV（总量 1GB，只够过渡），
   `work_files.storage` 记着每个附件当初落在哪，换存储后老附件照旧能取。
+- **后台留档导出**（材料批阅页的「留档导出」）：按类型把已提交材料打成一个 ZIP。
+  清单与附件分两步取——`GET /api/works?export=1&kind=…` 分页给材料清单（每页 100，
+  服务端只回元信息），附件仍走 `/api/works/files/:id`，ZIP 在浏览器里拼（`src/lib/zip.js`，
+  store 不压缩）。**不要在 Functions 里打 ZIP**：CPU 限额撑不住几百 MB 的压缩，
+  而且附件通道本来就是原样存取。默认不含已归档（撤回的材料），页面上可勾选。
+  包内固定有 `清单.csv`（提交人、状态、批阅结论、附件名、材料编号）与 `说明.txt`，
+  每份材料一个「序号_标题_提交人_日期」文件夹；个别附件取不回时继续打包，
+  另附 `未打包文件.txt`。清单里的「提交人」是提交时的账号显示名，只随导出下发给教师，
+  公开列表仍用脱敏的 `author`；接口对非教师一律 403。
+- 附件默认 PDF 内嵌预览、Word 直接下载；后台批阅页的「下载」按钮走 `?download=1`，
+  服务端把 `Content-Disposition` 从 `inline` 改成 `attachment`，不依赖浏览器的「另存为」。
 
 ## 认证
 

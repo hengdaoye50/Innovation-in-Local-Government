@@ -6,6 +6,7 @@ import { COURSES, TERMS, WORK_KINDS } from "../lib/courses.js";
 import { mountDocPreview } from "../components/doc-preview.js";
 import { createCalendar, createSlotPicker } from "../components/calendar.js";
 import { renderMarkdown } from "../lib/markdown.js";
+import { exportWorkKind, downloadBlob } from "../lib/work-export.js";
 
 const STATUS_LABEL = {
   pending: { text: "待质检", cls: "tag--warn" },
@@ -1318,6 +1319,45 @@ function fileSizeText(bytes) {
   return `${n} B`;
 }
 
+/**
+ * 留档导出区：一类一个按钮，点下去在浏览器里打 ZIP（服务端只出清单与附件）。
+ * 固定类型的页签（政治学原理）只放这一类的按钮。
+ */
+function worksExportMarkup(lockedKind) {
+  const kinds = lockedKind ? WORK_KINDS.filter((k) => k.value === lockedKind) : WORK_KINDS;
+  return `
+    <section class="works-export" data-export>
+      <div class="works-export__head">
+        <div class="works-export__intro">
+          <div class="eyebrow">留档导出</div>
+          <p class="works-export__hint">
+            按类型把整类材料打成一个 ZIP：每份材料一个文件夹，附件原样放进去，另附一份清单 CSV；不受下方筛选影响。
+          </p>
+        </div>
+        <label class="works-export__scope">
+          <input type="checkbox" data-export-archived />
+          <span>含已归档</span>
+        </label>
+      </div>
+
+      <div class="works-export__grid${kinds.length === 1 ? " works-export__grid--single" : ""}">
+        ${kinds
+          .map(
+            (k) => `
+          <button class="works-export__kind" type="button" data-export-kind="${k.value}" disabled>
+            <span class="works-export__kind-label">${esc(k.label)}</span>
+            <span class="works-export__kind-count" data-export-count="${k.value}">读取中</span>
+            <span class="works-export__kind-action">导出 ZIP</span>
+          </button>`
+          )
+          .join("")}
+      </div>
+
+      <p class="works-export__status" data-export-status role="status" aria-live="polite"></p>
+    </section>
+  `;
+}
+
 async function renderWorksQueue(panel, options = {}) {
   const lockedKind = options.kind || "";
   const title = options.title || "材料批阅";
@@ -1332,6 +1372,8 @@ async function renderWorksQueue(panel, options = {}) {
         <h3 class="h3">${esc(title)}</h3>
         <p class="field__hint">${esc(hint)}</p>
       </header>
+
+      ${worksExportMarkup(lockedKind)}
 
       <div class="works-queue__filters${lockedKind ? " works-queue__filters--3" : ""}">
         <select class="select" data-f-course>
@@ -1366,6 +1408,89 @@ async function renderWorksQueue(panel, options = {}) {
   `;
 
   const listHost = qs("[data-queue-list]", panel);
+
+  /* —— 留档导出 —— */
+  const exportStatus = qs("[data-export-status]", panel);
+  const exportArchived = qs("[data-export-archived]", panel);
+  const exportButtons = qsa("[data-export-kind]", panel);
+  let exportSummary = [];
+  let exportBusy = false;
+
+  const paintExportCounts = () => {
+    for (const btn of exportButtons) {
+      const bucket = exportSummary.find((b) => b.kind === btn.dataset.exportKind);
+      const count = bucket
+        ? Number(exportArchived.checked ? bucket.total : bucket.active) || 0
+        : 0;
+      const countEl = qs("[data-export-count]", btn);
+      if (countEl) countEl.textContent = count ? `${count} 份` : "暂无";
+      btn.disabled = exportBusy || count <= 0;
+    }
+  };
+
+  const loadExportSummary = async () => {
+    try {
+      const res = await worksApi.summary();
+      exportSummary = Array.isArray(res?.kinds) ? res.kinds : [];
+      paintExportCounts();
+    } catch (err) {
+      exportStatus.textContent = `导出统计没读出来：${err.message || "请稍后重试"}`;
+      exportStatus.dataset.state = "err";
+    }
+  };
+
+  const runExport = async (btn) => {
+    const kind = btn.dataset.exportKind;
+    const meta = WORK_KINDS.find((k) => k.value === kind);
+    const includeArchived = exportArchived.checked;
+    exportBusy = true;
+    paintExportCounts();
+    exportStatus.dataset.state = "";
+    exportStatus.textContent = "正在读取材料清单…";
+
+    try {
+      const result = await exportWorkKind(kind, {
+        kindLabel: meta?.label || "",
+        includeArchived,
+        onProgress: (p) => {
+          if (p.phase === "list") {
+            exportStatus.textContent = p.total
+              ? `正在读取材料清单… ${p.loaded} / ${p.total} 份`
+              : `正在读取材料清单… ${p.loaded} 份`;
+          } else if (p.phase === "plan") {
+            exportStatus.textContent = `共 ${p.items} 份材料、${p.files} 个附件（约 ${fileSizeText(
+              p.bytes
+            )}），开始打包…`;
+          } else if (p.phase === "files") {
+            exportStatus.textContent = `正在打包 ${p.done} / ${p.total}${
+              p.name ? `：${p.name}` : ""
+            }`;
+          }
+        },
+      });
+
+      downloadBlob(result.blob, result.fileName);
+      exportStatus.textContent = `已导出 ${result.count} 份材料、${result.fileCount} 个附件（${fileSizeText(
+        result.blob.size
+      )}）。${
+        result.failures.length
+          ? `有 ${result.failures.length} 个附件没取回，包内「未打包文件.txt」列了名字。`
+          : ""
+      }`;
+      exportStatus.dataset.state = result.failures.length ? "warn" : "ok";
+      toast(`已下载 ${result.fileName}`);
+    } catch (err) {
+      exportStatus.textContent = err.message || "导出失败，请稍后重试";
+      exportStatus.dataset.state = "err";
+    } finally {
+      exportBusy = false;
+      paintExportCounts();
+    }
+  };
+
+  exportButtons.forEach((btn) => btn.addEventListener("click", () => runExport(btn)));
+  exportArchived.addEventListener("change", paintExportCounts);
+  loadExportSummary();
 
   const load = async () => {
     listHost.innerHTML = `<div class="skeleton" style="height:120px"></div>`;
@@ -1465,24 +1590,48 @@ async function renderWorksQueue(panel, options = {}) {
 
         ${work.summary ? `<div class="work-review__summary">${esc(work.summary)}</div>` : ""}
 
-        <div class="work-review__files">
-          ${files
-            .map(
-              (f) => `<a href="${workFiles.url(f.id)}" target="_blank" rel="noopener noreferrer">
-                ${esc(f.name)} <span class="mono">${fileSizeText(f.size)}</span>
-              </a>`
-            )
-            .join("")}
-          ${(work.links || [])
-            .map(
-              (l) =>
-                `<a href="${esc(l.url)}" target="_blank" rel="noopener noreferrer">${esc(
-                  l.title || l.url
-                )}</a>`
-            )
-            .join("")}
-          ${!files.length && !(work.links || []).length ? `<span class="meta">没有附件</span>` : ""}
-        </div>
+        <section class="work-review__files">
+          <div class="work-review__files-head">
+            <span class="eyebrow">附件${files.length ? ` · ${files.length}` : ""}</span>
+            ${files.length ? `<span class="meta">PDF 可原地预览；下载会存成原文件</span>` : ""}
+          </div>
+
+          ${
+            files.length
+              ? files
+                  .map(
+                    (f) => `
+            <div class="work-review__file">
+              <div class="work-review__file-main">
+                <a class="work-review__file-name" href="${workFiles.url(f.id)}"
+                  target="_blank" rel="noopener noreferrer">${esc(f.name)}</a>
+                <span class="work-review__file-size mono">${fileSizeText(f.size)}</span>
+              </div>
+              <a class="btn btn--quiet btn--sm work-review__download"
+                href="${workFiles.downloadUrl(f.id)}" download
+                aria-label="下载 ${esc(f.name)}">下载</a>
+            </div>`
+                  )
+                  .join("")
+              : `<p class="meta">没有附件</p>`
+          }
+
+          ${
+            (work.links || []).length
+              ? `<div class="work-review__links">
+                  <span class="eyebrow">在线文档</span>
+                  ${(work.links || [])
+                    .map(
+                      (l) =>
+                        `<a href="${esc(l.url)}" target="_blank" rel="noopener noreferrer">${esc(
+                          l.title || l.url
+                        )}</a>`
+                    )
+                    .join("")}
+                </div>`
+              : ""
+          }
+        </section>
 
         <div data-preview-host></div>
 

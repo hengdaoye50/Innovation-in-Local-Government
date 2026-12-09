@@ -51,6 +51,8 @@ export function rowToWork(row) {
     links: parseLinks(row.links_json),
     authorId: row.author_id,
     author: maskName(row.author_name) || "同学",
+    // 原始提交名只给教师导出留档用：shapeForViewer 默认不往外发，公开列表只看 author
+    authorName: row.author_name || "",
     status: row.status,
     verdict: row.verdict || "",
     comment: row.comment || "",
@@ -110,7 +112,18 @@ async function attachFiles(env, works) {
 
 export async function listWorks(
   env,
-  { authorId = 0, course = "", term = "", kind = "", status = "", featuredOnly = false, limit = 60 } = {}
+  {
+    authorId = 0,
+    course = "",
+    term = "",
+    kind = "",
+    status = "",
+    featuredOnly = false,
+    includeArchived = true,
+    limit = 60,
+    offset = 0,
+    cap = 200,
+  } = {}
 ) {
   const where = [];
   const args = [];
@@ -119,6 +132,8 @@ export async function listWorks(
     args.push(authorId);
   }
   if (featuredOnly) where.push("featured = 1 AND status != 'archived'");
+  // 留档导出默认不打包已撤回的材料，教师可以显式勾上
+  if (!includeArchived) where.push("status != 'archived'");
   if (course) {
     where.push("course = ?");
     args.push(course);
@@ -136,9 +151,12 @@ export async function listWorks(
     args.push(status);
   }
   const sql = `SELECT * FROM works${where.length ? ` WHERE ${where.join(" AND ")}` : ""}
-    ORDER BY ${featuredOnly ? "COALESCE(featured_at, created_at)" : "created_at"} DESC LIMIT ?`;
+    ORDER BY ${featuredOnly ? "COALESCE(featured_at, created_at)" : "created_at"} DESC, id DESC
+    LIMIT ? OFFSET ?`;
+  const size = Math.min(cap, Math.max(1, Number(limit) || 60));
+  const skip = Math.max(0, Number(offset) || 0);
   const { results } = await env.DB.prepare(sql)
-    .bind(...args, Math.min(200, Math.max(1, Number(limit) || 60)))
+    .bind(...args, size, skip)
     .all();
   return attachFiles(env, (results || []).map(rowToWork));
 }
@@ -236,6 +254,48 @@ export async function countWorksByStatus(env) {
     "SELECT status, COUNT(*) AS n FROM works GROUP BY status"
   ).all();
   return Object.fromEntries((results || []).map((r) => [r.status, Number(r.n)]));
+}
+
+/**
+ * 按类型统计材料份数，给后台「留档导出」用。
+ * active 是「不含已归档」的份数，也是默认打包的范围；total 含已撤回。
+ */
+export async function countWorksByKind(env) {
+  if (!(await hasWorks(env))) return [];
+  const { results } = await env.DB.prepare(
+    "SELECT kind, status, COUNT(*) AS n FROM works GROUP BY kind, status"
+  ).all();
+  const buckets = new Map();
+  for (const row of results || []) {
+    const kind = WORK_KINDS.includes(row.kind) ? row.kind : "other";
+    if (!buckets.has(kind)) {
+      buckets.set(kind, {
+        submitted: 0,
+        returned: 0,
+        reviewed: 0,
+        archived: 0,
+        total: 0,
+        active: 0,
+      });
+    }
+    const bucket = buckets.get(kind);
+    const n = Number(row.n) || 0;
+    if (bucket[row.status] !== undefined) bucket[row.status] += n;
+    bucket.total += n;
+    if (row.status !== "archived") bucket.active += n;
+  }
+  return WORK_KINDS.map((kind) => ({
+    kind,
+    label: KIND_LABEL[kind],
+    ...(buckets.get(kind) || {
+      submitted: 0,
+      returned: 0,
+      reviewed: 0,
+      archived: 0,
+      total: 0,
+      active: 0,
+    }),
+  }));
 }
 
 /* ————————— 附件 ————————— */

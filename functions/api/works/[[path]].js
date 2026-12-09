@@ -22,6 +22,7 @@ import {
   syncWorkFiles,
   filesOwnedBy,
   pruneOrphanWorkFiles,
+  countWorksByKind,
   WORK_KINDS,
 } from "../../lib/works.js";
 import {
@@ -75,10 +76,18 @@ function canView(work, session) {
   return work.featured && work.status !== "archived" && work.status !== "submitted";
 }
 
-function shapeForViewer(work, session) {
+/**
+ * @param {object} work
+ * @param {object} session
+ * @param {{withSubmitter?: boolean}} options
+ *   withSubmitter 只给教师留档导出用：带上原始提交名，公开列表一律不出现
+ */
+function shapeForViewer(work, session, { withSubmitter = false } = {}) {
   const own = Boolean(session && (work.authorId === session.id || isStaff(session)));
+  const { authorName, ...rest } = work;
   return {
-    ...work,
+    ...rest,
+    ...(withSubmitter ? { submitter: authorName } : {}),
     comment: own || work.commentPublic ? work.comment : "",
     reviewer: own || work.commentPublic ? work.reviewer : "",
     commentVisible: own || work.commentPublic,
@@ -159,6 +168,8 @@ export async function onRequest(context) {
       const file = await getWorkFile(env, second);
       if (!file) return fail("附件不存在", 404);
 
+      // 默认 PDF 走内嵌预览；后台批阅页的「下载」按钮带 ?download=1，一律存成文件
+      const forceDownload = new URL(request.url).searchParams.get("download") === "1";
       const session = await getSession(env, request);
       if (file.workId) {
         const work = await getWork(env, file.workId);
@@ -175,7 +186,7 @@ export async function onRequest(context) {
         headers: {
           "Content-Type": file.mime,
           "Content-Length": String(file.size || blob.bytes.byteLength || 0),
-          "Content-Disposition": dispositionFor(file.mime, file.name),
+          "Content-Disposition": dispositionFor(file.mime, file.name, { inline: !forceDownload }),
           "Cache-Control": "private, max-age=600",
           "X-Content-Type-Options": "nosniff",
         },
@@ -186,6 +197,42 @@ export async function onRequest(context) {
     if (!first && request.method === "GET") {
       const url = new URL(request.url);
       const session = await getSession(env, request);
+
+      // 后台「留档导出」的份数：按类型分别统计，含 / 不含已归档都给
+      if (url.searchParams.get("summary")) {
+        if (!isStaff(session)) return fail("只有教师可以看导出统计", 403);
+        return ok({ kinds: await countWorksByKind(env), storage: storageKind(env) });
+      }
+
+      /**
+       * 留档导出：按类型分页取材料清单，附件仍走 /api/works/files/:id。
+       * 不在服务端打 ZIP——Functions 的 CPU 限额撑不住几百 MB 的打包，压缩放浏览器做。
+       */
+      if (url.searchParams.get("export")) {
+        if (!isStaff(session)) return fail("只有教师可以导出材料", 403);
+        const kind = String(url.searchParams.get("kind") || "");
+        if (kind && !WORK_KINDS.includes(kind)) return fail("材料类型不对");
+        const includeArchived = url.searchParams.get("archived") === "1";
+        const pageSize = Math.min(100, Math.max(1, Number(url.searchParams.get("limit")) || 100));
+        const skip = Math.max(0, Number(url.searchParams.get("offset")) || 0);
+        const items = await listWorks(env, {
+          kind,
+          includeArchived,
+          limit: pageSize,
+          offset: skip,
+          cap: 100,
+        });
+        const buckets = await countWorksByKind(env);
+        const total = kind
+          ? buckets.find((b) => b.kind === kind)?.[includeArchived ? "total" : "active"] || 0
+          : buckets.reduce((sum, b) => sum + (includeArchived ? b.total : b.active), 0);
+        return ok({
+          items: items.map((w) => shapeForViewer(w, session, { withSubmitter: true })),
+          total,
+          offset: skip,
+          limit: pageSize,
+        });
+      }
 
       if (url.searchParams.get("mine")) {
         if (!session) return fail("请先登录", 401);

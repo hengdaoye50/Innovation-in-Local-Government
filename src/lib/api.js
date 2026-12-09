@@ -144,6 +144,10 @@ export const works = {
   mine: (limit = 50) => api.get(`/api/works?mine=1&limit=${limit}`),
   // 教师批阅队列
   queue: (params = {}) => api.get(`/api/works?queue=1&${workQuery(params)}`),
+  // 后台「留档导出」：各类份数
+  summary: () => api.get("/api/works?summary=1"),
+  // 留档导出的一页清单（服务端按分页给，附件再逐个取）
+  exportPage: (params = {}) => api.get(`/api/works?export=1&${workQuery(params)}`),
   // 已放上展示板的：所有人可见
   featured: (limit = 24) => api.get(`/api/works?featured=1&limit=${limit}`),
   detail: (id) => api.get(`/api/works/${encodeURIComponent(id)}`),
@@ -163,6 +167,8 @@ export const workFiles = {
     }),
   // 下载/预览地址：直接给浏览器用，不走 fetch
   url: (id) => `/api/works/files/${encodeURIComponent(id)}`,
+  // 强制存成文件：PDF 默认内嵌预览，后台的「下载」按钮不能靠它
+  downloadUrl: (id) => `/api/works/files/${encodeURIComponent(id)}?download=1`,
 };
 
 /* —— MPA 作业 —— */
