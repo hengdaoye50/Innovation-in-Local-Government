@@ -106,7 +106,7 @@ async function register({ request, env }) {
   const exists = await env.DB.prepare("SELECT id FROM users WHERE username = ?")
     .bind(name.value)
     .first();
-  if (exists) return fail("用户名已被占用");
+  if (exists) return fail("这个学号已经注册过，请直接登录");
 
   const passwordHash = await hashPassword(pwd.value);
   const now = new Date().toISOString();
@@ -152,7 +152,7 @@ async function login({ request, env }) {
   const body = await readJson(request, 4_000);
   const username = String(body.username || "").trim();
   const password = String(body.password || "");
-  if (!username || !password) return fail("请填写用户名与密码");
+  if (!username || !password) return fail("请填写账号与密码");
 
   // 真正防爆破的额度按账号算：一个人输错十次，只锁他自己
   const accountLimit = rateLimit(`login:${username.toLowerCase()}`, {
@@ -172,7 +172,7 @@ async function login({ request, env }) {
   // 用户不存在也执行一次哈希比较，避免通过响应时间探测账号是否存在
   const stored = user?.password_hash || "pbkdf2$100000$00$00";
   const valid = await verifyPassword(password, stored);
-  if (!user || !valid) return fail("用户名或密码不正确", 401);
+  if (!user || !valid) return fail("账号或密码不正确", 401);
   if (user.status !== "active") return fail("该账号已被停用，请联系任课教师", 403);
 
   const now = new Date().toISOString();
@@ -245,9 +245,9 @@ async function updateProfile({ request, env }) {
     .bind(name.value, avatar.value, session.id)
     .run();
 
-  // 署名是提交时抄进 cases / comments 的，改名之后要跟着改，
-  // 否则「我的作品」换了名字，地图上还挂着旧名。
-  // display_name 一个字段能同时管昵称与署名，是因为全文只有这一处真名来源。
+  // 署名是提交时抄进各内容表的，改名之后要跟着改，
+  // 否则「我的作品」换了名字，地图上还挂着旧名；用学号注册的账号改了姓名，
+  // 公开页也不该继续露着学号。
   if (name.value !== session.displayName) {
     await env.DB.batch([
       env.DB.prepare("UPDATE cases SET author_name = ? WHERE author_id = ?").bind(
@@ -255,6 +255,18 @@ async function updateProfile({ request, env }) {
         session.id
       ),
       env.DB.prepare("UPDATE comments SET author_name = ? WHERE author_id = ?").bind(
+        name.value,
+        session.id
+      ),
+      env.DB.prepare("UPDATE slides SET author_name = ? WHERE author_id = ?").bind(
+        name.value,
+        session.id
+      ),
+      env.DB.prepare("UPDATE surveys SET author_name = ? WHERE author_id = ?").bind(
+        name.value,
+        session.id
+      ),
+      env.DB.prepare("UPDATE works SET author_name = ? WHERE author_id = ?").bind(
         name.value,
         session.id
       ),

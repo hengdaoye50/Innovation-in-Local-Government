@@ -26,10 +26,17 @@ function fromHex(hex) {
  */
 export const DEFAULT_RESET_PASSWORD = "Aa123456";
 
+/**
+ * 注册账号校验：学生统一用学号注册，教师 / 观察员邀请码同样落在一个账号上。
+ * 学号允许字母、数字与短横线（部分院系的学号带字母或分隔），长度按 6–24 位卡。
+ * 登录不做格式校验，老账号（当年自定的用户名）仍然能进。
+ */
 export function validateUsername(value) {
   const u = String(value || "").trim();
-  if (!/^[A-Za-z0-9]+$/.test(u)) return { ok: false, message: "用户名只能包含字母和数字" };
-  if (u.length < 6 || u.length > 24) return { ok: false, message: "用户名需为 6–24 位" };
+  if (!/^[A-Za-z0-9-]+$/.test(u)) {
+    return { ok: false, message: "学号只能包含字母、数字与短横线" };
+  }
+  if (u.length < 6 || u.length > 24) return { ok: false, message: "学号需为 6–24 位" };
   return { ok: true, value: u };
 }
 

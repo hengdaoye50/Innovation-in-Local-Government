@@ -308,7 +308,9 @@ office_hours id, student_id, student_name, topic, note, prefer_date, prefer_slot
 - 密码 PBKDF2 校验；会话存 KV，Cookie `HttpOnly` + `SameSite=Lax`。
 - 登录限流按**账号**计（10 次 / 10 分钟），不按 IP：教室与校园网同出口 IP，按 IP 卡会把整班挡在门外。
   IP 只留一条宽额度（80 次 / 10 分钟）兜脚本刷量，注册同理按邀请码计。
-- 用户名：字母数字，长度 ≥ 6。密码：8–18 位，含大写、小写、数字。
+- 账号：学生统一用**学号**注册（6–24 位字母、数字或短横线，注册后不能改）；教师 / 管理员 / 观察员用对应邀请码开通。登录页按「账号」写，早期自定用户名的老账号仍能登录。
+- 学号注册后 `display_name` 默认就是学号，公开页署名因此是学号；学生可在「我的」改成姓名。改昵称会同步 `cases` / `comments` / `slides` / `surveys` / `works` 里的 `author_name`，不让旧学号留在公开页。
+- 密码：8–18 位，含大写、小写、数字。
 - 角色：`admin` / `teacher` / `student`。
 - **忘记密码只能由管理员在后台重置**（本站不提供自助找回）。重置于「用户管理」每行的
   「重置密码」，密码改回默认口令 `Aa123456`（常量 `DEFAULT_RESET_PASSWORD`，在

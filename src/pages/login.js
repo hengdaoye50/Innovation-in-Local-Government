@@ -23,8 +23,8 @@ export function mountAuth(root) {
 
         <form class="auth__form" data-form="login">
           <label class="field">
-            <span class="field__label">用户名</span>
-            <input class="input" name="username" autocomplete="username" placeholder="学号或自定用户名" />
+            <span class="field__label">账号</span>
+            <input class="input" name="username" autocomplete="username" placeholder="学号；教师填用户名" />
           </label>
           <label class="field">
             <span class="field__label">密码</span>
@@ -40,8 +40,10 @@ export function mountAuth(root) {
             <input class="input" name="invite" placeholder="6 位字母数字，如 A7K2M9" autocomplete="off" maxlength="6" style="letter-spacing:0.14em;text-transform:uppercase" />
           </label>
           <label class="field">
-            <span class="field__label">用户名</span>
-            <input class="input" name="username" autocomplete="username" placeholder="字母或数字，至少 6 位" />
+            <span class="field__label">学号</span>
+            <input class="input" name="username" autocomplete="username" maxlength="24"
+              autocapitalize="off" spellcheck="false" placeholder="请输入学号，如 2024123456" />
+            <p class="field__hint">学号即登录账号，注册后不能改；署名默认是学号，可在「我的」改成姓名。</p>
           </label>
           <label class="field">
             <span class="field__label">密码</span>
@@ -100,7 +102,7 @@ export function mountAuth(root) {
     const username = String(data.get("username") || "").trim();
     const password = String(data.get("password") || "");
     if (!username || !password) {
-      fillError(forms.login, "请填写用户名与密码");
+      fillError(forms.login, "请填写账号与密码");
       return;
     }
     const btn = forms.login.querySelector('button[type="submit"]');
@@ -130,8 +132,8 @@ export function mountAuth(root) {
     if (!invite) return fillError(forms.register, "请填写邀请码");
     if (!/^[A-Za-z0-9]{6}$/.test(invite))
       return fillError(forms.register, "邀请码为 6 位字母数字，请核对后再试");
-    if (!/^[A-Za-z0-9]{6,}$/.test(username))
-      return fillError(forms.register, "用户名需为字母或数字，至少 6 位");
+    if (!/^[A-Za-z0-9-]{6,24}$/.test(username))
+      return fillError(forms.register, "学号需为 6–24 位字母、数字或短横线");
     if (password.length < 8 || password.length > 18)
       return fillError(forms.register, "密码长度需为 8–18 位");
     if (!/[A-Z]/.test(password) || !/[a-z]/.test(password) || !/\d/.test(password))
