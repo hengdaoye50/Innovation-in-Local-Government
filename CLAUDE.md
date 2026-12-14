@@ -80,7 +80,9 @@ MPA课程AI辅学项目开发/
 ├── public/
 │   ├── data/china.json       # 中国省级 GeoJSON（已修正环绕向，见 scripts/fix-geojson.mjs）
 │   ├── data/cities.json      # 省 / 地级市 / 区县 三级坐标索引（定位精度到区县）
-│   └── fonts/                # 自托管字体：拉丁标题字体 + 站名词标子集（马善政楷书，OFL）
+│   ├── fonts/                # 自托管字体：拉丁标题字体 + 站名词标子集（马善政楷书，OFL）
+│   └── watergovernance/      # 收录的《洪峰之前》交互展陈静态副本（入口 /watergovernance/）；
+│                             # platform.css 是视觉适配层，NOTICE.md 记来源、许可与修改
 ├── scripts/
 │   ├── build-cities.mjs      # 一次性工具：从 DataV 生成 cities.json
 │   ├── fix-geojson.mjs       # 一次性工具：修正 GeoJSON 环绕向（必须执行过）
@@ -107,6 +109,11 @@ MPA课程AI辅学项目开发/
 直接给 d3-geo 用会被理解成「整个球面减去该省」，投影范围覆盖全球。**替换该文件后必须重跑
 `node scripts/fix-geojson.mjs`。**
 
+`public/watergovernance/` 是上游仓库 [`hengdaoye50/watergovernance`](https://github.com/hengdaoye50/watergovernance)
+的成品构建副本，不是本仓库的构建产物；顶栏「水治理展陈」整页跳到 `/watergovernance/`。
+只改外观时在 `platform.css` 里加规则，不要直接改原展陈样式；升级上游后要按该目录 `NOTICE.md`
+重新套用 `index.html` 与场景背景色的修改。原项目 MIT，第三方地理数据与模型许可不随平台许可改变。
+
 新增目录必须先在「目录约定」里说明用途和命名规则，再创建使用。
 
 ## 功能模块
@@ -114,6 +121,7 @@ MPA课程AI辅学项目开发/
 | 模块 | 路径 | 说明 |
 | --- | --- | --- |
 | 地图首页 | `/` | 3D 中国地图 + 案例节点，点击进入案例详情 |
+| 水治理展陈 | `/watergovernance/` | 顶栏独立入口：收录的《洪峰之前》天津水治理交互展陈（静态副本，独立页面） |
 | 案例详情 | `/#/case/:id` | 梗概正文、来源链接、留言 |
 | 协作工作台 | `/#/studio` | AI 对话检索 + 梗概撰写 + 提交 |
 | 拓展材料 | `/#/blog` | 课程推荐的文章、论文与方法笔记 |

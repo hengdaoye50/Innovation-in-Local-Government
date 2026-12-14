@@ -634,6 +634,18 @@
   box-shadow: inset 0 0 0 1px rgba(196, 162, 101, 0.42);
 }
 
+/* 整页收录的交互展陈：不做路由高亮，用一道金色细边区分于站内入口 */
+.nav.is-dark .nav__link--exhibit {
+  color: var(--gold);
+  background: rgba(196, 162, 101, 0.08);
+  box-shadow: inset 0 0 0 1px rgba(196, 162, 101, 0.34);
+}
+
+.nav.is-dark .nav__link--exhibit:hover {
+  color: var(--paper);
+  background: rgba(196, 162, 101, 0.16);
+}
+
 .nav.is-dark .nav__role-mark {
   border-color: rgba(196, 162, 101, 0.3);
   color: rgba(253, 248, 240, 0.72);
@@ -765,6 +777,17 @@
   color: var(--plum-deep);
   background: rgba(196, 162, 101, 0.18);
   box-shadow: inset 0 0 0 1px rgba(196, 162, 101, 0.42);
+}
+
+.nav__link--exhibit {
+  color: var(--plum);
+  background: rgba(196, 162, 101, 0.08);
+  box-shadow: inset 0 0 0 1px rgba(196, 162, 101, 0.34);
+}
+
+.nav__link--exhibit:hover {
+  color: var(--plum-deep);
+  background: rgba(196, 162, 101, 0.18);
 }
 
 /* 登录用户标识：一枚首字母圆章 */

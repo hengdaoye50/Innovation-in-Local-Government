@@ -1,0 +1,411 @@
+/* ============================================================
+   《洪峰之前》× 图治 · 视觉适配层
+   载入在原展陈样式之后：只调色板、字体、控件与卡片的外观，
+   不改动数据、三维逻辑与交互。
+   ============================================================ */
+
+@font-face {
+  font-family: "Playfair Display";
+  font-style: normal;
+  font-weight: 400 600;
+  font-display: swap;
+  src: url("/fonts/playfair-display-latin.woff2") format("woff2");
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA,
+    U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193,
+    U+2212, U+2215, U+FEFF, U+FFFD;
+}
+
+:root {
+  --wg-serif: "Playfair Display", "Songti SC", "Noto Serif SC", "Source Han Serif SC",
+    SimSun, Georgia, serif;
+  --wg-sans: "Noto Sans SC", -apple-system, BlinkMacSystemFont, "PingFang SC",
+    "Microsoft YaHei", "Segoe UI", sans-serif;
+  --wg-paper: #fdf8f0;
+  --wg-paper-2: #faf3ea;
+  --wg-paper-3: #f5ede0;
+  --wg-paper-raised: #fffdf8;
+  --wg-plum: #7e0c6e;
+  --wg-plum-bright: #a83296;
+  --wg-plum-deep: #5c084f;
+  --wg-plum-stage: #1e121c;
+  --wg-plum-stage-2: #2a1020;
+  --wg-gold: #c4a265;
+  --wg-gold-bright: #d4af37;
+  --wg-ink: #2c2c2c;
+  --wg-ink-2: #6b6b6b;
+  --wg-ink-3: #9a9186;
+}
+
+/* —— 纸本浅色：与平台 tokens.css 对齐 —— */
+body {
+  --bg: var(--wg-paper);
+  --surface: var(--wg-paper-2);
+  --panel: var(--wg-paper-raised);
+  --ink: var(--wg-ink);
+  --muted: var(--wg-ink-2);
+  --line: rgba(126, 12, 110, 0.14);
+  --accent: var(--wg-plum);
+  --water: #376a78;
+  background-color: var(--bg);
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='120'%3E%3Cfilter id='paper'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix type='saturate' values='0'/%3E%3C/filter%3E%3Crect width='120' height='120' filter='url(%23paper)' opacity='0.032'/%3E%3C/svg%3E");
+  color: var(--ink);
+  font-family: var(--wg-sans);
+  font-size: 15px;
+  line-height: 1.75;
+}
+
+/* —— 深色：改成平台制图台的深紫，金色只做线与字 —— */
+body.dark {
+  --bg: var(--wg-plum-stage);
+  --surface: var(--wg-plum-stage-2);
+  --panel: #2e1b2c;
+  --ink: var(--wg-paper);
+  --muted: rgba(253, 248, 240, 0.64);
+  --line: rgba(196, 162, 101, 0.2);
+  --accent: var(--wg-gold);
+  --water: #98c4ca;
+  background-image: none;
+}
+
+::selection {
+  background: rgba(196, 162, 101, 0.28);
+}
+
+h1,
+h2,
+h3,
+h4,
+.wordmark,
+.closing p,
+.reflection-intro h2,
+.reflection-final > p {
+  font-family: var(--wg-serif);
+}
+
+.hero h1,
+.chapter h2 {
+  font-family: var(--wg-serif);
+}
+
+/* 中文衬线不学无衬线那样压字距：收回原展陈的负字距，贴近平台标题节奏 */
+.chapter h2,
+.reflection-intro h2 {
+  letter-spacing: -0.01em;
+}
+
+.closing p,
+.reflection-final > p {
+  letter-spacing: -0.01em;
+}
+
+/* 平台用 display 衬线排数字，展陈里这些指标跟着统一 */
+.metrics strong,
+.transport output,
+.event time,
+.plan-choice > strong,
+.round-settlement dd,
+.execution-status strong,
+.guide-number {
+  font-family: var(--wg-serif);
+}
+
+/* —— 顶栏：纸面 + 金线，保留原展陈的排版 —— */
+header {
+  background: rgba(253, 248, 240, 0.94);
+  border-bottom: 1px solid rgba(196, 162, 101, 0.42);
+}
+
+body.dark header {
+  background: rgba(30, 18, 28, 0.94);
+  border-bottom-color: rgba(196, 162, 101, 0.22);
+}
+
+.wordmark {
+  font-weight: 600;
+  letter-spacing: 0.06em;
+}
+
+.wordmark span {
+  font-family: var(--wg-sans);
+  letter-spacing: 0.16em;
+}
+
+.wordmark:hover {
+  color: var(--wg-plum);
+}
+
+body.dark .wordmark:hover {
+  color: var(--wg-gold);
+}
+
+.wg-brand {
+  display: flex;
+  align-items: center;
+  gap: 18px;
+  min-width: 0;
+}
+
+.platform-back {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 7px 14px;
+  border: 1px solid rgba(126, 12, 110, 0.22);
+  border-radius: 999px;
+  background: var(--wg-paper-raised);
+  color: var(--wg-plum);
+  font-family: var(--wg-sans);
+  font-size: 12px;
+  line-height: 1.2;
+  letter-spacing: 0.04em;
+  white-space: nowrap;
+  box-shadow: 0 1px 2px rgba(31, 20, 28, 0.04);
+  transition: border-color 0.18s cubic-bezier(0.22, 0.61, 0.36, 1),
+    background 0.18s cubic-bezier(0.22, 0.61, 0.36, 1);
+}
+
+.platform-back:hover {
+  border-color: var(--wg-plum);
+  background: #fff;
+  color: var(--wg-plum);
+}
+
+body.dark .platform-back {
+  background: rgba(253, 248, 240, 0.06);
+  border-color: rgba(196, 162, 101, 0.38);
+  color: var(--wg-gold);
+  box-shadow: none;
+}
+
+body.dark .platform-back:hover {
+  background: rgba(253, 248, 240, 0.12);
+  border-color: var(--wg-gold);
+  color: var(--wg-gold-bright);
+}
+
+/* —— 控件：平台圆角阶梯与纸面厚度 —— */
+button {
+  border-radius: 8px;
+}
+
+button:hover:not(:disabled) {
+  box-shadow: 0 3px 12px rgba(31, 20, 28, 0.08);
+}
+
+body.dark button:hover:not(:disabled) {
+  box-shadow: 0 3px 12px rgba(0, 0, 0, 0.35);
+}
+
+select {
+  border-radius: 8px;
+}
+
+/* 浅色主按钮改为紫底白字；深色沿用纸白主按钮（与平台深色顶栏一致） */
+body:not(.dark) .primary,
+body:not(.dark) .flow-toolbar > #runPipeline {
+  background: var(--wg-plum);
+  border-color: var(--wg-plum);
+  color: #fff;
+}
+
+body:not(.dark) .primary:hover,
+body:not(.dark) .flow-toolbar > #runPipeline:hover {
+  background: var(--wg-plum-bright);
+  border-color: var(--wg-plum-bright);
+  color: #fff;
+}
+
+body.dark .flow-toolbar > #runPipeline {
+  background: var(--wg-paper);
+  border-color: var(--wg-paper);
+  color: var(--wg-plum-deep);
+}
+
+body.dark .flow-toolbar > #runPipeline:hover {
+  background: #fff;
+  border-color: #fff;
+  color: var(--wg-plum);
+}
+
+.primary:hover {
+  color: var(--bg);
+}
+
+body:not(.dark) .primary:hover {
+  color: #fff;
+}
+
+/* —— 卡片：12px 圆角、细紫线、淡影（平台卡片语言） —— */
+.atlas-layout,
+.model-layout {
+  border-radius: 12px;
+  border-color: var(--line);
+  box-shadow: 0 1px 2px rgba(31, 20, 28, 0.04), 0 12px 28px -14px rgba(31, 20, 28, 0.16);
+}
+
+body.dark .atlas-layout,
+body.dark .model-layout {
+  box-shadow: none;
+}
+
+#deviceScene,
+.story-illustration {
+  border-radius: 12px;
+}
+
+.round-settlement,
+.meeting-seat,
+.plan-choice,
+.action-task {
+  border-radius: 12px;
+}
+
+dialog {
+  border-radius: 16px;
+  border-color: rgba(196, 162, 101, 0.35);
+}
+
+dialog::backdrop {
+  background: rgba(30, 18, 28, 0.55);
+}
+
+/* —— 三维标注与固定配色的界面块：从青绿收进纸本紫金 —— */
+.label3d {
+  color: var(--ink);
+  background: rgba(255, 253, 248, 0.92);
+  border-color: rgba(126, 12, 110, 0.16);
+  border-radius: 4px;
+  box-shadow: 0 1px 2px rgba(31, 20, 28, 0.08);
+}
+
+body.dark .label3d {
+  background: rgba(30, 18, 28, 0.9);
+  color: var(--ink);
+  border-color: rgba(196, 162, 101, 0.32);
+}
+
+.story-illustration {
+  background: var(--wg-paper-2);
+  border-color: rgba(126, 12, 110, 0.14);
+}
+
+.story-illustration svg text {
+  fill: var(--wg-ink-2);
+}
+
+.story-illustration > p {
+  background: var(--wg-paper-3);
+  border-top-color: rgba(126, 12, 110, 0.14);
+  color: var(--wg-ink-2);
+}
+
+.story-index {
+  color: var(--wg-ink-3);
+}
+
+.visual-feedback {
+  color: var(--muted);
+}
+
+.visual-feedback .is-checked {
+  color: var(--accent);
+}
+
+.coordination-map {
+  background: var(--wg-plum-stage);
+  border-color: rgba(196, 162, 101, 0.25);
+  box-shadow: 0 12px 35px rgba(31, 20, 28, 0.1);
+}
+
+.coordination-map text {
+  fill: #e9dfd6;
+}
+
+.network-path,
+.network-return {
+  stroke: rgba(196, 162, 101, 0.35);
+}
+
+.network-path.lit,
+.network-return.lit {
+  stroke: var(--wg-gold-bright);
+}
+
+.network-hub {
+  fill: #3a1f36;
+  stroke: var(--wg-gold);
+}
+
+.network-orbit {
+  stroke: rgba(196, 162, 101, 0.5);
+}
+
+.network-node,
+.network-dot {
+  fill: var(--wg-plum-stage-2);
+  stroke: var(--wg-gold);
+}
+
+.network-node.lit,
+.network-dot.lit {
+  fill: var(--wg-plum);
+  stroke: var(--wg-gold-bright);
+  filter: drop-shadow(0 0 5px rgba(212, 175, 55, 0.45));
+}
+
+.completion-curtain {
+  background: var(--wg-plum-stage);
+}
+
+.completion-seal {
+  color: var(--wg-paper);
+}
+
+.completion-seal svg {
+  stroke: var(--wg-gold);
+}
+
+/* —— 页脚与滚动条 —— */
+footer {
+  border-top-color: rgba(196, 162, 101, 0.4);
+}
+
+* {
+  scrollbar-width: thin;
+  scrollbar-color: rgba(126, 12, 110, 0.24) transparent;
+}
+
+*::-webkit-scrollbar-thumb {
+  background: rgba(126, 12, 110, 0.22);
+  border-radius: 4px;
+}
+
+body.dark * {
+  scrollbar-color: rgba(196, 162, 101, 0.28) transparent;
+}
+
+body.dark *::-webkit-scrollbar-thumb {
+  background: rgba(196, 162, 101, 0.26);
+}
+
+/* —— 窄屏：站名与返回按钮排在同一行，导航仍在下一行 —— */
+@media (max-width: 780px) {
+  .wg-brand {
+    width: 100%;
+    justify-content: space-between;
+    gap: 12px;
+  }
+
+  .platform-back {
+    padding: 6px 12px;
+    font-size: 11px;
+  }
+}
+
+/* —— 减少动效：沿用原展陈的降级，额外压住新增过渡 —— */
+@media (prefers-reduced-motion: reduce) {
+  .platform-back {
+    transition: none;
+  }
+}
