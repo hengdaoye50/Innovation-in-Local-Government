@@ -273,6 +273,34 @@
 
 代表提交：（本次）
 
+### 阶段 22 · 2026-12-15 · 收录《公共政策分析》新形态教材
+
+把个人站点仓库 `hengdaoye50/jinhuazhang.top` 的 `static/publicpolicy/` 静态站接进平台，
+作为课程教材类作品的一个典型用例；教材数据源为 `hengdaoye50/public-policy-textbook`。
+
+- **来源**：站点副本取自 `jinhuazhang.top` 提交 `22118dd`（2026-12-15），放在
+  `public/publicpolicy/`，随 `vite build` 发布到 `/publicpolicy/`；来源、修改与升级方式记在
+  `public/publicpolicy/NOTICE.md`。
+- **首页课程名**：按平台课程口径，把 `index.html` 的标题、meta、顶栏站名、首屏标题与页脚里的
+  《公共政策学》/「公共政策学」统一改成《公共政策分析》/「公共政策分析」。
+  `data/book.json`、`data/chapters/*.json` 与 `about.html` 等教材正文与数据保持原样。
+- **入口**：顶栏与页脚新增「公共政策分析」，沿用金边胶囊样式；教材站四个页面都加
+  「← 返回图治」，并载入 `platform.css`。
+- **视觉适配**：`public/publicpolicy/platform.css` 将浅色收进平台的纸 / 紫 / 金、衬线字体栈、
+  8px 按钮与 16px 浮层、纸纹与金色细线；修复原站 390px 下导航逐字换行的问题（品牌与返回入口一行，
+  导航改为可横向滑动）。
+- **接口**：新增 `functions/publicpolicy/api/ask.js`（原站走 Fireworks，本平台改走
+  统一 `llm.js` / `DEEPSEEK_API_KEY`，按 IP 限流）与 `contribute.js`（沿用 GitHub Issue/PR 写入，
+  加按 IP 限流与平台域名 CORS）。共创写入需要 Pages 另配 `GITHUB_TOKEN`，未配置时接口明确返回 503。
+
+验证：`npm run build` 通过；本地 `wrangler pages dev` 下 `/publicpolicy/` 返回 200，
+首页运行时「公共政策学」出现 0 次，教材 `data/` 未改动；390px 无横向溢出、首屏六字标题不溢出；
+知识图谱画布、目录与返回入口正常；顶栏 8 个入口在 1440 / 1180 / 1101 / 1081 宽度无溢出，
+390px 菜单可见；`ask` 的 GET 405、无本地密钥 POST 503、`contribute` 无 Token 503 均符合预期。
+无 schema 变更；模型真实回答与共创写入需上线配置后在线上复核。
+
+代表提交：（本次）
+
 ---
 
 ## 二、迁移版本对照

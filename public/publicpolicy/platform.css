@@ -1,0 +1,199 @@
+/* ============================================================
+   图治 × 公共政策教材站 · 视觉适配层
+   载入在原站 main.css 之后：只调纸色、字体、圆角和返回入口，
+   不改变章节数据、正文与交互逻辑。
+   ============================================================ */
+
+@font-face {
+  font-family: "Playfair Display";
+  font-style: normal;
+  font-weight: 400 600;
+  font-display: swap;
+  src: url("/fonts/playfair-display-latin.woff2") format("woff2");
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA,
+    U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193,
+    U+2212, U+2215, U+FEFF, U+FFFD;
+}
+
+:root {
+  --wg-serif: "Playfair Display", "Songti SC", "Noto Serif SC", "Source Han Serif SC",
+    SimSun, Georgia, serif;
+  --wg-sans: "Noto Sans SC", -apple-system, BlinkMacSystemFont, "PingFang SC",
+    "Microsoft YaHei", "Segoe UI", sans-serif;
+  --font-display: var(--wg-serif);
+  --font-ui: var(--wg-sans);
+}
+
+body {
+  font-family: var(--wg-sans);
+}
+
+/* 浅色：平台纸本紫金；深色保留原站配色 */
+@media (prefers-color-scheme: light) {
+  :root {
+    --paper: #fdf8f0;
+    --surface: #fffdf8;
+    --ink: #2c2c2c;
+    --ink-2: #6b6b6b;
+    --line: rgba(126, 12, 110, 0.12);
+    --gold: #c4a265;
+    --plum-600: #a83296;
+    --radius-input: 8px;
+  }
+
+  body {
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='120'%3E%3Cfilter id='paper'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix type='saturate' values='0'/%3E%3C/filter%3E%3Crect width='120' height='120' filter='url(%23paper)' opacity='0.032'/%3E%3C/svg%3E");
+  }
+}
+
+::selection {
+  background: rgba(196, 162, 101, 0.28);
+}
+
+/* —— 平台返回入口 —— */
+.platform-back {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 7px 14px;
+  border: 1px solid rgba(126, 12, 110, 0.22);
+  border-radius: 999px;
+  background: #fffdf8;
+  color: #7e0c6e;
+  font-family: var(--wg-sans);
+  font-size: 12px;
+  line-height: 1.2;
+  letter-spacing: 0.04em;
+  text-decoration: none;
+  white-space: nowrap;
+  box-shadow: 0 1px 2px rgba(31, 20, 28, 0.04);
+  transition: border-color 0.18s cubic-bezier(0.22, 0.61, 0.36, 1),
+    background 0.18s cubic-bezier(0.22, 0.61, 0.36, 1);
+}
+
+.platform-back:hover {
+  border-color: #7e0c6e;
+  background: #fff;
+  color: #7e0c6e;
+}
+
+@media (prefers-color-scheme: dark) {
+  .platform-back {
+    background: rgba(253, 248, 240, 0.06);
+    border-color: rgba(196, 162, 101, 0.38);
+    color: #c4a265;
+    box-shadow: none;
+  }
+
+  .platform-back:hover {
+    background: rgba(253, 248, 240, 0.12);
+    border-color: #c4a265;
+    color: #d4af37;
+  }
+}
+
+/* —— 顶栏与页脚的金线 —— */
+.site-nav {
+  border-bottom-color: rgba(196, 162, 101, 0.42);
+}
+
+.site-footer {
+  border-top-color: rgba(196, 162, 101, 0.4);
+}
+
+@media (prefers-color-scheme: dark) {
+  .site-nav {
+    border-bottom-color: rgba(196, 162, 101, 0.22);
+  }
+
+  .site-footer {
+    border-top-color: rgba(196, 162, 101, 0.22);
+  }
+}
+
+/* —— 圆角阶梯：按钮 8px、浮层 16px（平台规范） —— */
+.btn {
+  border-radius: 8px;
+}
+
+.hero__panel {
+  border-radius: 16px;
+  border-color: rgba(196, 162, 101, 0.34);
+}
+
+/* —— 窄屏：品牌与返回入口一行，导航收成可横向滑动的一条 —— */
+@media (max-width: 900px) {
+  :root {
+    --nav-h: 108px;
+  }
+
+  .site-nav {
+    height: var(--nav-h);
+  }
+
+  .site-nav__inner {
+    flex-wrap: wrap;
+    align-content: center;
+    gap: 6px 12px;
+    padding: 8px 16px;
+    height: 100%;
+  }
+
+  .brand {
+    flex: 1;
+  }
+
+  .platform-back {
+    padding: 6px 12px;
+    font-size: 11px;
+  }
+
+  .nav-links {
+    margin-left: 0;
+    width: 100%;
+    flex-wrap: nowrap;
+    justify-content: flex-start;
+    gap: 2px;
+    overflow-x: auto;
+    overscroll-behavior-x: contain;
+    scrollbar-width: none;
+  }
+
+  .nav-links::-webkit-scrollbar {
+    display: none;
+  }
+
+  .nav-links li {
+    flex: 0 0 auto;
+  }
+
+  .nav-links a {
+    white-space: nowrap;
+  }
+}
+
+@media (max-width: 640px) {
+  :root {
+    --nav-h: 104px;
+  }
+
+  .nav-links a {
+    padding: 7px 10px;
+  }
+
+  .hero__panel {
+    padding: 28px 22px 30px;
+  }
+
+  .hero__title-main {
+    font-size: clamp(38px, 11vw, 48px);
+    letter-spacing: 0.04em;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .platform-back {
+    transition: none;
+  }
+}

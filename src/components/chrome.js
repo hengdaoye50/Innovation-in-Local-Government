@@ -13,6 +13,8 @@ const NAV_ITEMS = [
   { label: "调研足迹", target: "field" },
   // 静态收录的交互展陈（public/watergovernance/）：整页跳转，不走站内 hash 路由
   { label: "水治理展陈", href: "/watergovernance/" },
+  // 静态收录的新形态教材（public/publicpolicy/）：同样整页跳转
+  { label: "公共政策分析", href: "/publicpolicy/" },
 ];
 
 /** 待滚动的目标区块：从详情页、后台点导航时先回首页，渲染完再滚过去 */
@@ -276,6 +278,7 @@ export function mountFooter() {
           <a href="#blog" data-target="blog">文献共读</a>
           <a href="#field" data-target="field">调研足迹</a>
           <a href="/watergovernance/">水治理展陈</a>
+          <a href="/publicpolicy/">公共政策分析</a>
         </div>
       </div>
       <div class="footer__bottom">

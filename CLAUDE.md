@@ -81,8 +81,10 @@ MPA课程AI辅学项目开发/
 │   ├── data/china.json       # 中国省级 GeoJSON（已修正环绕向，见 scripts/fix-geojson.mjs）
 │   ├── data/cities.json      # 省 / 地级市 / 区县 三级坐标索引（定位精度到区县）
 │   ├── fonts/                # 自托管字体：拉丁标题字体 + 站名词标子集（马善政楷书，OFL）
-│   └── watergovernance/      # 收录的《洪峰之前》交互展陈静态副本（入口 /watergovernance/）；
-│                             # platform.css 是视觉适配层，NOTICE.md 记来源、许可与修改
+│   ├── watergovernance/      # 收录的《洪峰之前》交互展陈静态副本（入口 /watergovernance/）；
+│   │                         # platform.css 是视觉适配层，NOTICE.md 记来源、许可与修改
+│   └── publicpolicy/         # 收录的《公共政策分析》新形态教材静态站（入口 /publicpolicy/）；
+│                             # 首页课程名已改，教材正文不动；来源、接口与升级方式见 NOTICE.md
 ├── scripts/
 │   ├── build-cities.mjs      # 一次性工具：从 DataV 生成 cities.json
 │   ├── fix-geojson.mjs       # 一次性工具：修正 GeoJSON 环绕向（必须执行过）
@@ -96,6 +98,7 @@ MPA课程AI辅学项目开发/
 │   ├── api/                  # Pages Functions（auth / cases / chat / slides / posts / surveys /
 │   │                         # survey-images / works / homework / readings / comments / views / admin /
 │   │                         # questions / office-hours / connect）
+│   ├── publicpolicy/api/     # 收录教材站的问答与共创接口（ask / contribute）
 │   └── lib/                  # 服务端共享模块（http / auth / db / works / homework / blobstore / llm /
 │                             # search / review / connect（师生互联的字段校验与时段防撞））
 ├── migrations/               # D1 schema 与种子数据
@@ -114,6 +117,13 @@ MPA课程AI辅学项目开发/
 只改外观时在 `platform.css` 里加规则，不要直接改原展陈样式；升级上游后要按该目录 `NOTICE.md`
 重新套用 `index.html` 与场景背景色的修改。原项目 MIT，第三方地理数据与模型许可不随平台许可改变。
 
+`public/publicpolicy/` 是 [`hengdaoye50/jinhuazhang.top`](https://github.com/hengdaoye50/jinhuazhang.top)
+里 `static/publicpolicy/` 的静态副本，入口 `/publicpolicy/`；教材正文来自
+[`hengdaoye50/public-policy-textbook`](https://github.com/hengdaoye50/public-policy-textbook)。
+首页课程名按平台口径显示为《公共政策分析》，教材正文与数据仍保留《公共政策学》，升级时别做全局替换。
+问答走 `functions/publicpolicy/api/ask.js`（平台 DeepSeek），共创走 `contribute.js`（需要 Pages 配置
+`GITHUB_TOKEN`，未配置时返回 503）。
+
 新增目录必须先在「目录约定」里说明用途和命名规则，再创建使用。
 
 ## 功能模块
@@ -122,6 +132,7 @@ MPA课程AI辅学项目开发/
 | --- | --- | --- |
 | 地图首页 | `/` | 3D 中国地图 + 案例节点，点击进入案例详情 |
 | 水治理展陈 | `/watergovernance/` | 顶栏独立入口：收录的《洪峰之前》天津水治理交互展陈（静态副本，独立页面） |
+| 公共政策分析 | `/publicpolicy/` | 顶栏独立入口：收录的《公共政策分析》新形态教材（静态站，含知识图谱、全书阅读、问答与共创） |
 | 案例详情 | `/#/case/:id` | 梗概正文、来源链接、留言 |
 | 协作工作台 | `/#/studio` | AI 对话检索 + 梗概撰写 + 提交 |
 | 拓展材料 | `/#/blog` | 课程推荐的文章、论文与方法笔记 |
@@ -351,6 +362,8 @@ office_hours id, student_id, student_name, topic, note, prefer_date, prefer_slot
 - D1 绑定名 `DB`；KV 绑定名 `SESSIONS`。
 - 必需 Secrets：`CLOUDFLARE_API_TOKEN`、`CLOUDFLARE_ACCOUNT_ID`、`DEEPSEEK_API_KEY`、
   `AUTH_SECRET`、`SEARCH_API_KEY`（接入检索后）。
+- 收录教材站的共创表单另需 Pages Secret `GITHUB_TOKEN`（写 `public-policy-textbook` 的 Issue/PR）；
+  未配置时 `/publicpolicy/api/contribute` 返回 503，教材问答仍用 `DEEPSEEK_API_KEY` 正常工作。
 
 ### 数据库迁移
 

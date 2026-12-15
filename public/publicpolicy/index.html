@@ -1,0 +1,147 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>《公共政策分析》新形态教材</title>
+    <meta name="description" content="《公共政策分析》新形态教材：知识图谱导航、教材问答与开放共创。" />
+    <link rel="stylesheet" href="css/main.css" />
+    <link rel="stylesheet" href="platform.css" />
+  </head>
+  <body>
+    <header class="site-nav">
+      <div class="site-nav__inner">
+        <a class="brand" href="index.html">
+          <span class="brand__mark">
+            <img src="assets/logo-seal.png" alt="南开大学周恩来政府管理学院院徽" height="42" width="42" />
+          </span>
+          <span class="brand__text">
+            <span class="brand__title">公共政策分析</span>
+            <span class="brand__sub">新形态教材</span>
+          </span>
+        </a>
+        <a class="platform-back" href="/" aria-label="返回图治公共政策创新协作平台">← 返回图治</a>
+        <ul class="nav-links">
+          <li><a href="#graph" class="is-active">知识图谱</a></li>
+          <li><a href="#qa">问答</a></li>
+          <li><a href="#toc">目录</a></li>
+          <li><a href="#contribute">共创</a></li>
+          <li><a href="book.html">全书阅读</a></li>
+          <li><a href="about.html">编写与文献</a></li>
+        </ul>
+      </div>
+    </header>
+
+    <main>
+      <section class="hero hero--photo">
+        <div class="hero__bg" aria-hidden="true"></div>
+        <div class="hero__veil" aria-hidden="true"></div>
+        <div class="container container--wide">
+          <div class="hero__panel">
+            <h1 class="hero__title" id="hero-title">
+              <span class="hero__title-main">公共政策分析</span>
+              <span class="hero__title-sub">新形态教材</span>
+            </h1>
+            <p class="hero__lead">
+              综合中英文主流教材专著，参考近年来顶刊文献，开源、共创、自优化的新形态教材。
+            </p>
+            <div class="hero__actions">
+              <a class="btn btn--primary" href="book.html">开始阅读</a>
+              <a class="btn btn--ghost-light" href="#graph">浏览知识图谱</a>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section class="section section--tight" id="graph">
+        <div class="container container--wide">
+          <div class="section__head">
+            <h2 class="section__title">知识图谱</h2>
+            <p class="section__desc">章节网络与核心概念网络，可切换浏览；点击节点进入对应页面。</p>
+          </div>
+
+          <div class="graph-panel">
+            <div class="graph-toolbar">
+              <div class="segmented" role="tablist" aria-label="图谱形态">
+                <button type="button" data-graph-mode="chapter" class="is-active">章节网络</button>
+                <button type="button" data-graph-mode="concept">概念网络</button>
+              </div>
+              <div class="graph-toolbar__hint" id="graph-hint">点击节点进入对应章节</div>
+            </div>
+            <div id="graph-root"></div>
+            <div class="graph-legend" id="graph-legend"></div>
+          </div>
+        </div>
+      </section>
+
+      <section class="section" id="qa">
+        <div class="container container--wide">
+          <div class="section__head">
+            <h2 class="section__title">向教材提问</h2>
+            <p class="section__desc">就概念、框架与章节内容提问，获取简要连贯的回答。</p>
+          </div>
+          <div class="qa-card" id="qa-root"></div>
+        </div>
+      </section>
+
+      <section class="section" id="toc">
+        <div class="container container--wide">
+          <div class="section__head">
+            <h2 class="section__title">全书目录</h2>
+            <p class="section__desc">按编展开，点击任一章进入阅读页。</p>
+          </div>
+          <div class="toc-grid" id="toc-root"></div>
+        </div>
+      </section>
+
+      <section class="section" id="contribute">
+        <div class="container container--wide">
+          <div class="section__head">
+            <h2 class="section__title">开放共创</h2>
+            <p class="section__desc">欢迎纠错、补充案例与文稿。可直接输入，或上传常用文档附件。</p>
+          </div>
+          <div class="contribute-layout">
+            <div class="contribute-card" id="contribute-root"></div>
+            <aside class="side-card">
+              <h3>参与方式</h3>
+              <p>每一次反馈都会进入教材的持续修订流程。</p>
+              <ul class="note-list">
+                <li>纠错与结构建议</li>
+                <li>可核查的案例线索</li>
+                <li>可直接采纳的补充文稿</li>
+              </ul>
+              <p>
+                <a
+                  href="https://github.com/hengdaoye50/public-policy-textbook/issues"
+                  target="_blank"
+                  rel="noopener"
+                  >也可以直接在 GitHub 仓库提交 Issue</a
+                >
+              </p>
+            </aside>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <footer class="site-footer">
+      <div class="site-footer__inner site-footer__inner--center">
+        <img
+          class="site-footer__school"
+          src="assets/logo-name.png"
+          alt="南开大学周恩来政府管理学院"
+          height="36"
+        />
+        <p class="site-footer__note">《公共政策分析》新形态教材 · 南开大学公共政策分析课程团队</p>
+        <p class="site-footer__meta">开放共创 · 持续修订</p>
+      </div>
+    </footer>
+
+    <script src="js/config.js"></script>
+    <script src="js/utils.js"></script>
+    <script src="js/graph.js"></script>
+    <script src="js/qa.js"></script>
+    <script src="js/contribute.js"></script>
+    <script src="js/home.js"></script>
+  </body>
+</html>
