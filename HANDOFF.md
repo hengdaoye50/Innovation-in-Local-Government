@@ -5,7 +5,7 @@
 >
 > 最后更新：2026-12-19 · 材料提交新增按课程 / 期中作业的分钟级截止时间（后台可设），
 > 通用材料批阅的留档导出不再列《政治学原理》期中作业（该类型只在「政治学原理」页签导出）；
-> 本地走查通过，改动尚未提交
+> 已提交并部署（`62d278f`），线上已验证
 
 ---
 
@@ -15,7 +15,7 @@
 | --- | --- |
 | 线上站点 | <https://innovation.jinhuazhang.top>（Pages 默认域 `innovation-localgov.pages.dev` 同时可用） |
 | 仓库 | `hengdaoye50/Innovation-in-Local-Government`，主分支 `main` |
-| 当前提交 | `ac16ac4`；本轮截止时间改动在工作区，未提交 |
+| 当前提交 | `62d278f`（材料提交截止时间与导出调整），已推 `origin/main` 并部署成功 |
 | Cloudflare 账号 | `f759170b06c5d376c6fc3829c1b58cbe` |
 | Pages 项目 | `innovation-localgov` |
 | 绑定 | D1 `DB` → `innovation-localgov`；KV `SESSIONS`；R2 `FILES` → `innovation-works` |
@@ -142,7 +142,7 @@ npx wrangler d1 migrations list innovation-localgov --remote
 
 - `ALTER TABLE ADD COLUMN` 在 SQLite 没有 `IF NOT EXISTS`，**重跑必炸**。记账缺失时不要盲目 `migrations apply`，按 `scripts/repair-migrations-0003-0007.sql` 的做法手工补表/补列，再 `INSERT OR IGNORE` 版本号。
 - 凡是 `ALTER TABLE` 新增的列，代码里都要留**缺列降级**（现在 `users.avatar`、`users.must_change_password`、`invites.revoked_at`、`surveys.updated_at`、`slides.visibility` 都有降级）。`0013`（`users.must_change_password`）只加了列、没碰数据，本地与线上都已跑过（线上存量 23 个账号全部为 0，不受影响）。
-- `0016`（`work_deadlines`）是新表，没有补列问题；本地已跑，**线上生效前需在远端执行 0016**。
+- `0016`（`work_deadlines`）是新表，没有补列问题；本地与线上均已执行（2026-12-19）。
 - 新增「挂在用户名下的表」时，同步把这张表加进 `functions/lib/purge.js` 的 owner 判据，否则停用账号会被硬删、记录成孤儿。
 
 ### 4.5 部署
@@ -183,7 +183,7 @@ CLI 不提供「查看 Pages 项目绑定」的命令，可以只读查 API。�
 | 强制改密 | API + 浏览器 | 重置后登录落改密页（无导航），`/api/cases`、`/api/surveys`、留言、埋点全 403 且 `detail=password_change_required`，`me`/`password`/`logout` 放行；新密码取默认口令被拒；改完标记清零、旧会话失效、普通接口恢复 200；地址栏直接敲 `#/works` 也进不去；390px 无溢出；退出登录可用 |
 | 材料全链路 | 浏览器 | 提交 → 待批阅 → 教师批阅 → 上展示板 → 学生看到评语；归档后改稿被拒（409） |
 | 《政治学原理》期中作业（2026-12-05 新增） | 接口 6 项 + 页面走查 7 项（本地全栈） | 学生端类型选项与提交、详情 `kindLabel`；后台「政治学原理」页签只列该类型、类型筛选收起、通用材料批阅仍可按类型筛到；390px 无横向溢出 |
-| 材料提交截止时间 + 导出调整（2026-12-19） | 接口 36 项 + CDP 页面走查 29 项（本地全栈） | 后台按课程 / 期中作业设分钟级截止，界面保存与清除（本地时区换算正确）；到所选分钟结束前仍可交、下一分钟起 403；跨课程互不影响；学生列表与提交页显示并到点禁用；通用材料批阅导出 5 类（不含政治学原理）、政治学原理页签保留 1 个导出；1440 / 390 无横向溢出；**线上需先跑 0016 迁移** |
+| 材料提交截止时间 + 导出调整（2026-12-19） | 接口 36 项 + CDP 页面走查 29 项（本地全栈）；线上已验 | 后台按课程 / 期中作业设分钟级截止，界面保存与清除（本地时区换算正确）；到所选分钟结束前仍可交、下一分钟起 403；跨课程互不影响；学生列表与提交页显示并到点禁用；通用材料批阅导出 5 类（不含政治学原理）、政治学原理页签保留 1 个导出；1440 / 390 无横向溢出；**线上已跑 0016**：`/api/works/deadlines` 返回 200 `ready:true`，匿名 PUT 新管理接口 403，线上 JS 哈希与本地一致 |
 | Word 导入 | 浏览器 | 表格还原成 Markdown 表（含单元格内 `|` 转义）、图片丢弃并提示张数、标题自动填 |
 | 全站链接 | 无头 Chrome 扫 17 个地址 | 区块锚点（`#studio` 等）、`#/xxx` 路由、404、空态都正常 |
 | 导航跳转 | 无头 Chrome 轨迹采样 | 落点稳定 64px；重叠点击不再互相拉扯；用户中途接管不被拽回 |
@@ -254,7 +254,7 @@ CLI 不提供「查看 Pages 项目绑定」的命令，可以只读查 API。�
 1. **线上验一次 AI 全链路**（P0）：注册/借一个账号，在工作台提交一条真实案例，确认质检回写、状态自动转 `published`、地图出现光点；再打开一篇文献看脉络图是否生成。任何一环 503，先查 Pages secrets 是否同步（`wrangler pages secret list --project-name innovation-localgov`）。
 2. **MPA 作业上线前先跑迁移 0015**：`npx wrangler d1 migrations apply innovation-localgov --remote`（只会应用 `0015_homework.sql`，本地已验过）。没跑迁移时 `/api/homework` 返回 503 并提示执行 0015，首页气泡与后台页签角标会点开报错、角标为 0。
 3. **师生互联上线前先跑迁移**：`npx wrangler d1 migrations apply innovation-localgov --remote`（只会应用 0014，本地已验过）。没跑迁移时 `/api/questions`、`/api/office-hours` 会返回 503 并提示执行 0014，后台角标显示为 0。
-4. **材料提交截止时间上线前先跑迁移 0016**：`npx wrangler d1 migrations apply innovation-localgov --remote`（只会应用 `0016_work_deadlines.sql`，本地已验过）。没跑时后台截止设置会提示先跑迁移，截止读取返回 `ready:false`，提交不受影响。
+4. **材料提交截止时间（2026-12-19 已上线）**：0016 已在远端执行、代码已推送部署。若迁移缺失，后台截止设置会提示先跑迁移，截止读取返回 `ready:false`，提交不受影响。
 5. **把 QA 脚本落进仓库**（P1）：这一轮的走查脚本都是临时写在 `%TEMP%` 的一次性文件（用 CDP 直连本机 Chrome，无 Playwright 依赖）。建议整理成 `scripts/qa/*.mjs` + 一个 `run-all`，覆盖：登录四角色、六个模块主流程、链接连通性、导航落点、390px 关键页。这样下一轮改动能一条命令回归。
 6. **三条可忽略级小项**（P2）：320px 展位网格、缺 skip link、骨架屏圆角 2px 与圆角阶梯不一致。
 7. **可能的功能缺口**（需要和用户确认优先级）：
