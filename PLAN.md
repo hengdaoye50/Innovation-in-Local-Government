@@ -111,6 +111,7 @@ PATCH  /api/admin/cases/:id    { status }
 | 批阅 | 三档结论（优秀 / 通过 / 退回）+ 评语，评语默认只有本人与教师可见，上不上展示板、评语要不要一起公开，由教师在批阅时分别决定 |
 | 可见 | 学生看自己的全部 + 本课程已展出的；教师看全部并按课程 / 学期 / 类型 / 状态筛；观察员只看展出 |
 | 展示 | 「课堂展示板」承接展示：已放上展示板的 works 与历史 slides 并列渲染，投影模式保留 |
+| 截止 | 后台按课程（以及《政治学原理》期中作业）设提交截止时间，精确到分钟；截止后不能提交 / 改稿 |
 
 数据模型（迁移 0012）：`works` 存提交单与批阅结论，`work_files` 存附件元信息；
 文件本身走 R2（绑定 `FILES`，bucket `innovation-works`），`functions/lib/blobstore.js` 把 R2 与 KV 封在一层里——
@@ -127,6 +128,9 @@ PATCH  /api/works/:id        教师批阅 { verdict, comment, commentPublic, fea
 DELETE /api/works/:id        作者撤回（仅未批阅）/ 教师归档
 POST   /api/works/files      上传附件（原始二进制，单份 ≤20MB）
 GET    /api/works/files/:id  取附件（按作品可见性鉴权，不许裸链）
+GET    /api/works/deadlines  各课程 / 期中作业的提交截止时间
+GET    /api/admin/work-deadlines        读取全部截止时间设置（教师）
+PUT    /api/admin/work-deadlines        { target, deadline|null }（教师；null = 清除）
 ```
 
 分期：P1 表 + 上传 + 学生提交与我的材料 + 教师批阅 → P2 展示板与讨论 → P3 按课程学期统计与导出。

@@ -7,6 +7,13 @@ import { mountDocPreview } from "../components/doc-preview.js";
 import { createCalendar, createSlotPicker } from "../components/calendar.js";
 import { renderMarkdown } from "../lib/markdown.js";
 import { exportWorkKind, downloadBlob } from "../lib/work-export.js";
+import {
+  deadlinePassed,
+  formatDeadline,
+  isoToLocalInput,
+  localInputToIso,
+  remainingText,
+} from "../lib/deadlines.js";
 
 const STATUS_LABEL = {
   pending: { text: "待质检", cls: "tag--warn" },
@@ -1322,9 +1329,12 @@ function fileSizeText(bytes) {
 /**
  * 留档导出区：一类一个按钮，点下去在浏览器里打 ZIP（服务端只出清单与附件）。
  * 固定类型的页签（政治学原理）只放这一类的按钮。
+ * 通用「材料批阅」页签不再列《政治学原理》期中作业——它只在「政治学原理」页签里导出。
  */
 function worksExportMarkup(lockedKind) {
-  const kinds = lockedKind ? WORK_KINDS.filter((k) => k.value === lockedKind) : WORK_KINDS;
+  const kinds = lockedKind
+    ? WORK_KINDS.filter((k) => k.value === lockedKind)
+    : WORK_KINDS.filter((k) => k.value !== "politics-midterm");
   return `
     <section class="works-export" data-export>
       <div class="works-export__head">
@@ -1358,6 +1368,158 @@ function worksExportMarkup(lockedKind) {
   `;
 }
 
+/* —————— 提交截止时间设置 —————— */
+
+function worksDeadlinesMarkup() {
+  return `
+    <section class="works-deadlines" data-deadlines>
+      <div class="works-export__head">
+        <div class="works-export__intro">
+          <div class="eyebrow">提交截止时间</div>
+          <p class="works-deadlines__hint">
+            按课程设置材料提交的截止时间，精确到分钟；到所选分钟结束前仍可提交。未设置表示不限制。
+          </p>
+        </div>
+      </div>
+      <div class="works-deadlines__list" data-deadline-list>
+        <div class="skeleton" style="height:64px"></div>
+      </div>
+      <p class="works-export__status" data-deadline-status role="status" aria-live="polite"></p>
+    </section>
+  `;
+}
+
+function deadlineStateText(item) {
+  if (!item?.deadline) return "未设置（不限时间）";
+  return deadlinePassed(item.deadline)
+    ? `已截止 · ${formatDeadline(item.deadline)}`
+    : `当前 ${formatDeadline(item.deadline)}（${remainingText(item.deadline)}）`;
+}
+
+/**
+ * 通用材料批阅页签只显示两门课程的截止时间；政治学原理页签只显示期中作业那一条。
+ * 数据来自 /api/works/deadlines，可设置项由服务端的 DEADLINE_TARGETS 决定。
+ */
+async function mountWorksDeadlines(host, lockedKind) {
+  const list = qs("[data-deadline-list]", host);
+  const status = qs("[data-deadline-status]", host);
+
+  let data = null;
+  try {
+    data = await worksApi.deadlines();
+  } catch (err) {
+    list.innerHTML = `<div class="empty" data-tone="err">${esc(err.message || "提交截止时间没读出来")}</div>`;
+    return;
+  }
+  if (!data?.ready) {
+    list.innerHTML = `<p class="field__hint" style="margin:0">提交截止时间需要先执行 0016 迁移后才能设置。</p>`;
+    return;
+  }
+
+  const initial = (Array.isArray(data.items) ? data.items : []).filter((item) =>
+    lockedKind ? item.type === "kind" && item.kind === lockedKind : item.type === "course"
+  );
+  if (!initial.length) {
+    list.innerHTML = `<p class="field__hint" style="margin:0">这里没有可设置截止时间的对象。</p>`;
+    return;
+  }
+
+  let states = initial.map((it) => ({ ...it }));
+
+  const paint = () => {
+    list.innerHTML = states
+      .map((item) => {
+        const passed = Boolean(item.deadline) && deadlinePassed(item.deadline);
+        return `
+        <div class="works-deadline" data-deadline-row="${esc(item.key)}">
+          <div class="works-deadline__main">
+            <span class="works-deadline__label">${esc(item.label)}</span>
+            <span class="works-deadline__state" data-deadline-state data-state="${
+              passed ? "passed" : ""
+            }">${esc(deadlineStateText(item))}</span>
+          </div>
+          <input class="input works-deadline__input" type="datetime-local" step="60"
+            value="${esc(isoToLocalInput(item.deadline))}" data-deadline-input
+            aria-label="${esc(item.label)}提交截止时间" />
+          <div class="works-deadline__actions">
+            <button class="btn btn--primary btn--sm" type="button" data-deadline-save>保存</button>
+            <button class="btn btn--quiet btn--sm" type="button" data-deadline-clear ${
+              item.deadline ? "" : "disabled"
+            }>清除</button>
+          </div>
+        </div>`;
+      })
+      .join("");
+    attachHandlers();
+  };
+
+  const attachHandlers = () => {
+    for (const row of qsa("[data-deadline-row]", list)) {
+      const key = row.dataset.deadlineRow;
+      const item = states.find((s) => s.key === key);
+      const input = qs("[data-deadline-input]", row);
+      const saveBtn = qs("[data-deadline-save]", row);
+      const clearBtn = qs("[data-deadline-clear]", row);
+
+      const applyResponse = (res, message) => {
+        const fresh = Array.isArray(res?.items) ? res.items : [];
+        states = states.map((s) => fresh.find((f) => f.key === s.key) || s);
+        paint();
+        status.textContent = message;
+        status.dataset.state = "ok";
+      };
+
+      saveBtn.addEventListener("click", async () => {
+        if (!input.value) {
+          status.textContent = "请先选择截止时间，再保存。";
+          status.dataset.state = "err";
+          return;
+        }
+        const iso = localInputToIso(input.value);
+        if (!iso) {
+          status.textContent = "截止时间格式不对。";
+          status.dataset.state = "err";
+          return;
+        }
+        saveBtn.disabled = true;
+        try {
+          const res = await adminApi.setWorkDeadline(key, iso);
+          const label = item?.label || "该课程";
+          applyResponse(res, `已保存 ${label} 的提交截止时间：${formatDeadline(iso)}`);
+          toast(`已设置${label}提交截止时间：${formatDeadline(iso)}`);
+        } catch (err) {
+          status.textContent = err.message || "保存失败，请稍后重试";
+          status.dataset.state = "err";
+          saveBtn.disabled = false;
+        }
+      });
+
+      clearBtn.addEventListener("click", async () => {
+        if (!item?.deadline) return;
+        const yes = await confirmDialog({
+          title: `清除「${item.label}」的提交截止时间？`,
+          html: `<p>清除后，${esc(item.label)}的材料恢复不限时间，学生可以继续提交。</p>`,
+          confirmText: "清除截止时间",
+          danger: true,
+        });
+        if (!yes) return;
+        clearBtn.disabled = true;
+        try {
+          const res = await adminApi.setWorkDeadline(key, null);
+          applyResponse(res, `已清除 ${item.label} 的提交截止时间`);
+          toast(`已清除${item.label}的提交截止时间`);
+        } catch (err) {
+          status.textContent = err.message || "清除失败，请稍后重试";
+          status.dataset.state = "err";
+          clearBtn.disabled = false;
+        }
+      });
+    }
+  };
+
+  paint();
+}
+
 async function renderWorksQueue(panel, options = {}) {
   const lockedKind = options.kind || "";
   const title = options.title || "材料批阅";
@@ -1373,6 +1535,7 @@ async function renderWorksQueue(panel, options = {}) {
         <p class="field__hint">${esc(hint)}</p>
       </header>
 
+      ${worksDeadlinesMarkup()}
       ${worksExportMarkup(lockedKind)}
 
       <div class="works-queue__filters${lockedKind ? " works-queue__filters--3" : ""}">
@@ -1408,6 +1571,7 @@ async function renderWorksQueue(panel, options = {}) {
   `;
 
   const listHost = qs("[data-queue-list]", panel);
+  mountWorksDeadlines(qs("[data-deadlines]", panel), lockedKind);
 
   /* —— 留档导出 —— */
   const exportStatus = qs("[data-export-status]", panel);

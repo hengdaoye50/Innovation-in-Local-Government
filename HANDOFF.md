@@ -3,8 +3,9 @@
 > 给下一位接手这个仓库的人/agent 看的。目标：读完这一份，能在半小时内把项目跑起来、知道哪些地方碰过、哪些坑别踩第二遍。
 > 规范类文档（必须遵守）是 `CLAUDE.md`（工程约定）、`DESIGN.md`（视觉体系）、`PLAN.md`（架构与选型）。本文件只补充「当下状态 + 运行手册 + 踩过的坑 + 下一步」。
 >
-> 最后更新：2026-12-06 · 材料提交新增《政治学原理》期中作业（后台独立页签，本地走查通过；改动尚未提交）；
-> 同批还改了首页地图的窄屏 HUD（图层切换与缩放分列两角、触屏隐藏倍率读数），也未提交
+> 最后更新：2026-12-19 · 材料提交新增按课程 / 期中作业的分钟级截止时间（后台可设），
+> 通用材料批阅的留档导出不再列《政治学原理》期中作业（该类型只在「政治学原理」页签导出）；
+> 本地走查通过，改动尚未提交
 
 ---
 
@@ -14,7 +15,7 @@
 | --- | --- |
 | 线上站点 | <https://innovation.jinhuazhang.top>（Pages 默认域 `innovation-localgov.pages.dev` 同时可用） |
 | 仓库 | `hengdaoye50/Innovation-in-Local-Government`，主分支 `main` |
-| 当前提交 | `ea17ccf`，工作区干净，与 `origin/main` 一致 |
+| 当前提交 | `ac16ac4`；本轮截止时间改动在工作区，未提交 |
 | Cloudflare 账号 | `f759170b06c5d376c6fc3829c1b58cbe` |
 | Pages 项目 | `innovation-localgov` |
 | 绑定 | D1 `DB` → `innovation-localgov`；KV `SESSIONS`；R2 `FILES` → `innovation-works` |
@@ -45,7 +46,7 @@ git push origin main                                             # 触发部署�
 | 案例地图 | `#/`、`#/case/:id` | 首页首屏。SVG 浮雕中国地图 + 光点，点光点出浮卡，进案例详情；地图下方是 MPA 作业气泡 | `pages/atlas.js`、`components/map.js` | `cases` |
 | 协作工作台 | `#/`（区块 `#studio`） | 与模型对话检索材料 → 右侧写 1000–1500 字梗概 → 提交（自动质检） | `pages/studio.js`、`api/chat/*`、`lib/review.js` | `cases` |
 | 课堂展示 | `#/`（区块 `#slides`）、`#/slide/:id` | 展示墙：教师放上来的材料 + 历史展位，含投影模式与讨论 | `pages/slides.js`、`pages/detail.js` | `works`、`slides`、`comments` |
-| 材料提交 | `#/works`、`#/works/new`、`#/works/:id`、`#/works/:id/edit` | 学生交案例报告/课件/读书报告/文献评析/《政治学原理》期中作业；教师批阅三档结论；择优上展示板；附件在线预览（PDF 内嵌 + Word 转网页排版） | `pages/works.js`、`pages/work-editor.js`、`api/works/*`、`lib/works.js`、`components/doc-preview.js` | `works`、`work_files` |
+| 材料提交 | `#/works`、`#/works/new`、`#/works/:id`、`#/works/:id/edit` | 学生交案例报告/课件/读书报告/文献评析/《政治学原理》期中作业；教师批阅三档结论；后台按课程设分钟级截止时间（期中作业单独一条）；择优上展示板；附件在线预览（PDF 内嵌 + Word 转网页排版） | `pages/works.js`、`pages/work-editor.js`、`api/works/*`、`lib/works.js`、`lib/deadlines.js`、`components/doc-preview.js` | `works`、`work_files`、`work_deadlines` |
 | MPA 作业 | `#/homework`、`#/homework/new`、`#/homework/:id`、`#/homework/:id/edit` | 地图下方气泡进入带工具栏的 Markdown 编辑器；手填姓名/学号/日期/题干；可暂存并继续写；教师按 0–10 分批阅（评语可选，可只点完成） | `pages/homework.js`、`pages/homework-editor.js`、`lib/md-toolbar.js`、`api/homework/*`、`lib/homework.js` | `homework` |
 | 文献共读 | `#/`（区块 `#blog`）、`#/reading/:id` | 方法论文献：划线、边注、脉络图、讨论 | `pages/blog.js`、`pages/reading.js`、`api/readings/*` | `annotations`、`comments` |
 | 调研足迹 | `#/`（区块 `#field`）、`#/field/:id`、`#/field/new`、`#/field/:id/edit` | 图文游记：Markdown 双栏编辑、压图上传、点图放大；作者与教师可改稿 | `pages/field.js`、`pages/survey.js`、`pages/survey-editor.js` | `surveys`、`survey_images` |
@@ -129,7 +130,7 @@ FROM users WHERE username='e2eadmin';
 
 ### 4.4 数据库迁移
 
-迁移目录 `migrations/0001…0015`。**上线前必须先核对线下记账与线上真实结构**，这个坑已经踩过一次，详见 `CLAUDE.md`「数据库迁移」：
+迁移目录 `migrations/0001…0016`。**上线前必须先核对线下记账与线上真实结构**，这个坑已经踩过一次，详见 `CLAUDE.md`「数据库迁移」：
 
 ```powershell
 npx wrangler d1 execute innovation-localgov --remote --command "SELECT name FROM d1_migrations ORDER BY name"
@@ -141,6 +142,7 @@ npx wrangler d1 migrations list innovation-localgov --remote
 
 - `ALTER TABLE ADD COLUMN` 在 SQLite 没有 `IF NOT EXISTS`，**重跑必炸**。记账缺失时不要盲目 `migrations apply`，按 `scripts/repair-migrations-0003-0007.sql` 的做法手工补表/补列，再 `INSERT OR IGNORE` 版本号。
 - 凡是 `ALTER TABLE` 新增的列，代码里都要留**缺列降级**（现在 `users.avatar`、`users.must_change_password`、`invites.revoked_at`、`surveys.updated_at`、`slides.visibility` 都有降级）。`0013`（`users.must_change_password`）只加了列、没碰数据，本地与线上都已跑过（线上存量 23 个账号全部为 0，不受影响）。
+- `0016`（`work_deadlines`）是新表，没有补列问题；本地已跑，**线上生效前需在远端执行 0016**。
 - 新增「挂在用户名下的表」时，同步把这张表加进 `functions/lib/purge.js` 的 owner 判据，否则停用账号会被硬删、记录成孤儿。
 
 ### 4.5 部署
@@ -181,6 +183,7 @@ CLI 不提供「查看 Pages 项目绑定」的命令，可以只读查 API。�
 | 强制改密 | API + 浏览器 | 重置后登录落改密页（无导航），`/api/cases`、`/api/surveys`、留言、埋点全 403 且 `detail=password_change_required`，`me`/`password`/`logout` 放行；新密码取默认口令被拒；改完标记清零、旧会话失效、普通接口恢复 200；地址栏直接敲 `#/works` 也进不去；390px 无溢出；退出登录可用 |
 | 材料全链路 | 浏览器 | 提交 → 待批阅 → 教师批阅 → 上展示板 → 学生看到评语；归档后改稿被拒（409） |
 | 《政治学原理》期中作业（2026-12-05 新增） | 接口 6 项 + 页面走查 7 项（本地全栈） | 学生端类型选项与提交、详情 `kindLabel`；后台「政治学原理」页签只列该类型、类型筛选收起、通用材料批阅仍可按类型筛到；390px 无横向溢出 |
+| 材料提交截止时间 + 导出调整（2026-12-19） | 接口 36 项 + CDP 页面走查 29 项（本地全栈） | 后台按课程 / 期中作业设分钟级截止，界面保存与清除（本地时区换算正确）；到所选分钟结束前仍可交、下一分钟起 403；跨课程互不影响；学生列表与提交页显示并到点禁用；通用材料批阅导出 5 类（不含政治学原理）、政治学原理页签保留 1 个导出；1440 / 390 无横向溢出；**线上需先跑 0016 迁移** |
 | Word 导入 | 浏览器 | 表格还原成 Markdown 表（含单元格内 `|` 转义）、图片丢弃并提示张数、标题自动填 |
 | 全站链接 | 无头 Chrome 扫 17 个地址 | 区块锚点（`#studio` 等）、`#/xxx` 路由、404、空态都正常 |
 | 导航跳转 | 无头 Chrome 轨迹采样 | 落点稳定 64px；重叠点击不再互相拉扯；用户中途接管不被拽回 |
@@ -251,9 +254,10 @@ CLI 不提供「查看 Pages 项目绑定」的命令，可以只读查 API。�
 1. **线上验一次 AI 全链路**（P0）：注册/借一个账号，在工作台提交一条真实案例，确认质检回写、状态自动转 `published`、地图出现光点；再打开一篇文献看脉络图是否生成。任何一环 503，先查 Pages secrets 是否同步（`wrangler pages secret list --project-name innovation-localgov`）。
 2. **MPA 作业上线前先跑迁移 0015**：`npx wrangler d1 migrations apply innovation-localgov --remote`（只会应用 `0015_homework.sql`，本地已验过）。没跑迁移时 `/api/homework` 返回 503 并提示执行 0015，首页气泡与后台页签角标会点开报错、角标为 0。
 3. **师生互联上线前先跑迁移**：`npx wrangler d1 migrations apply innovation-localgov --remote`（只会应用 0014，本地已验过）。没跑迁移时 `/api/questions`、`/api/office-hours` 会返回 503 并提示执行 0014，后台角标显示为 0。
-4. **把 QA 脚本落进仓库**（P1）：这一轮的走查脚本都是临时写在 `%TEMP%` 的一次性文件（用 CDP 直连本机 Chrome，无 Playwright 依赖）。建议整理成 `scripts/qa/*.mjs` + 一个 `run-all`，覆盖：登录四角色、六个模块主流程、链接连通性、导航落点、390px 关键页。这样下一轮改动能一条命令回归。
-5. **三条可忽略级小项**（P2）：320px 展位网格、缺 skip link、骨架屏圆角 2px 与圆角阶梯不一致。
-6. **可能的功能缺口**（需要和用户确认优先级）：
+4. **材料提交截止时间上线前先跑迁移 0016**：`npx wrangler d1 migrations apply innovation-localgov --remote`（只会应用 `0016_work_deadlines.sql`，本地已验过）。没跑时后台截止设置会提示先跑迁移，截止读取返回 `ready:false`，提交不受影响。
+5. **把 QA 脚本落进仓库**（P1）：这一轮的走查脚本都是临时写在 `%TEMP%` 的一次性文件（用 CDP 直连本机 Chrome，无 Playwright 依赖）。建议整理成 `scripts/qa/*.mjs` + 一个 `run-all`，覆盖：登录四角色、六个模块主流程、链接连通性、导航落点、390px 关键页。这样下一轮改动能一条命令回归。
+6. **三条可忽略级小项**（P2）：320px 展位网格、缺 skip link、骨架屏圆角 2px 与圆角阶梯不一致。
+7. **可能的功能缺口**（需要和用户确认优先级）：
    - 教师端批量操作（批量退回/批量上墙）与按学期导出成绩/提交名单——现在只能逐个点。
    - 缺交名单：系统没有「班级名单」概念，教师无法知道谁没交。
    - 批阅后的通知：现在没有邮件/站内提醒，学生只能自己回来看。
@@ -293,6 +297,8 @@ POST   /api/survey-images                      GET /api/survey-images/:id
 GET    /api/works?mine=1|?queue=1|?featured=1 GET /api/works/:id
 POST   /api/works                              PUT /api/works/:id      PATCH /api/works/:id（教师批阅）
 DELETE /api/works/:id（撤回/归档）              POST /api/works/files   GET /api/works/files/:id
+GET    /api/works/deadlines                     GET  /api/admin/work-deadlines（教师）
+PUT    /api/admin/work-deadlines（教师）        { target, deadline|null }（null = 清除）
 GET    /api/homework?mine=1|?queue=1|?summary=1 POST /api/homework（正文带 draft:true 即暂存）
 GET    /api/homework/:id                       PUT /api/homework/:id（本人改稿；draft:true 继续暂存）
 PATCH  /api/homework/:id（教师批阅，score 0–10，comment 可选）
@@ -315,6 +321,7 @@ PATCH  /api/admin/users/:id                    { role?, status?, resetPassword? 
 - `surveys`：不跑质检；`updated_at` 只在真正编辑过之后才有值；`status` ∈ published / hidden。
 - `works`：`status` ∈ submitted / returned / reviewed / archived；`verdict` ∈ excellent / pass / return；`comment_public` 控制评语是否随作品公开；`featured` 决定是否上展示板。
 - `work_files`：`storage` 记 `r2` / `kv`（历史附件可能落在 KV，按此字段取），`work_id` 为空表示还没挂到材料上（24 小时后由 `pruneOrphanWorkFiles` 清理）。
+- `work_deadlines`：`target` ∈ `course:<两门课程名>` / `kind:politics-midterm`，`deadline` 存 UTC ISO（取整到分钟）；到所选分钟结束前仍可提交（+60 秒），之后 `POST /api/works`、`PUT /api/works/:id` 返回 403 `detail.code=deadline_passed`。非期中作业提交/改稿必须选课程；期中作业按 kind 设置、可不选课程。
 - `homework`：`status` ∈ draft / submitted / graded；`score` 0–10 整数；`comment` 可空；`updated_at` 只记学生改稿（批阅不动它，批阅时间写 `reviewed_at`）。`draft` 只有本人可见，不进教师队列；从暂存提交时 `created_at` 换成提交时间、`updated_at` 清空。
 - `survey_images`：BLOB 直接存 D1，`survey_id` 为空表示草稿图（一天后由 `pruneOrphanImages` 清理）。
 - `comments`：`target_type` ∈ case / slide / post / reading / work；`author_role='ai'` 是模型评语，不进普通留言流。
@@ -331,6 +338,7 @@ src/lib/md-toolbar.js    Markdown 工具栏（标题/强调/列表/链接/代码
 src/lib/docx.js          Word → Markdown（表格还原、图片丢弃计数）
 src/lib/image.js         上传前压图（长边 1600，WebP 优先）
 src/lib/api.js           所有请求都走这里；surveys / works / workFiles 等业务域
+src/lib/deadlines.js     截止时间口径（目标键、分钟边界、本地时间 ↔ ISO 换算）
 src/components/chrome.js 顶栏（含移动菜单、登出、区块跳转代理）与页脚
 src/components/doc-preview.js 附件预览：PDF 走 iframe，.docx 用 mammoth 转网页（懒加载）
 src/components/map.js    SVG 浮雕地图、光点、分析态、附图
@@ -346,6 +354,7 @@ functions/lib/http.js    ok / fail / readJson（带上限）/ rateLimit（内存
 functions/lib/auth.js    会话（KV）、PBKDF2、角色判定、缺列降级
 functions/lib/db.js      D1 访问层（cases / surveys / slides / posts / comments / 调研配图）
 functions/lib/works.js   材料提交（works / work_files / 归属校验 / 孤儿清理）
+functions/lib/deadlines.js 提交截止时间（目标枚举、读写、分钟边界判定）
 functions/lib/homework.js MPA 作业（homework 表、姓名/学号/日期校验、0–10 分归一）
 functions/lib/blobstore.js R2 优先、KV 兜底；扩展名 + 文件头双检
 functions/lib/review.js  案例质检与展位评语的提示词与解析

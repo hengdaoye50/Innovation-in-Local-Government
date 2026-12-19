@@ -662,6 +662,152 @@
   color: var(--err);
 }
 
+/* —————— 提交截止时间 —————— */
+
+.works-deadlines {
+  margin: 18px 0 6px;
+  padding: 16px 18px 14px;
+  border: 1px solid var(--line-gold);
+  border-radius: var(--radius-sm);
+  background: var(--paper-2);
+}
+
+.works-deadlines--student {
+  margin: 0 0 22px;
+  padding: 13px 16px 14px;
+}
+
+.works-deadlines__hint {
+  margin: 6px 0 0;
+  font-size: 12.5px;
+  line-height: 1.8;
+  color: var(--ink-2);
+}
+
+.works-deadlines__list {
+  display: flex;
+  flex-direction: column;
+}
+
+.works-deadline {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 210px auto;
+  align-items: center;
+  gap: 10px 14px;
+  padding: 10px 0;
+  border-top: 1px solid var(--line);
+}
+
+.works-deadline:first-child {
+  border-top: 0;
+  padding-top: 4px;
+}
+
+.works-deadline__main {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+
+.works-deadline__label {
+  font-family: var(--font-display);
+  font-size: 14.5px;
+  font-weight: 600;
+  color: var(--ink);
+}
+
+.works-deadline__state {
+  font-size: 12px;
+  line-height: 1.6;
+  color: var(--ink-2);
+}
+
+.works-deadline__state[data-state="passed"] {
+  color: var(--err);
+}
+
+.works-deadline__input {
+  width: 100%;
+  min-width: 0;
+}
+
+.works-deadline__actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.works-deadlines__chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 10px;
+  margin-top: 9px;
+}
+
+.works-deadline-chip {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 8px;
+  padding: 5px 11px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: var(--paper-raised);
+  font-size: 12px;
+  line-height: 1.6;
+  color: var(--ink-2);
+}
+
+.works-deadline-chip.is-passed {
+  border-color: rgba(163, 32, 32, 0.35);
+  color: var(--err);
+}
+
+.works-deadline-chip__label {
+  font-weight: 600;
+  color: var(--ink);
+}
+
+.works-deadline-chip.is-passed .works-deadline-chip__label {
+  color: var(--err);
+}
+
+.works-deadline-chip__time {
+  font-variant-numeric: tabular-nums;
+}
+
+.works-deadline-chip__state {
+  color: var(--plum);
+}
+
+.works-deadline-chip.is-passed .works-deadline-chip__state {
+  color: var(--err);
+}
+
+.work-form__deadline {
+  margin: 0 0 18px;
+  padding: 10px 12px;
+  border-left: 2px solid var(--line-gold);
+  background: var(--paper-2);
+  font-size: 12.5px;
+  line-height: 1.8;
+  color: var(--ink-2);
+}
+
+.work-form__deadline[data-state="passed"] {
+  border-left-color: var(--err);
+  color: var(--err);
+}
+
+.work-form__deadline b {
+  color: var(--ink);
+}
+
+.work-form__deadline[data-state="passed"] b {
+  color: var(--err);
+}
+
 /* —————— 批阅列表 —————— */
 
 .works-queue__row {
@@ -897,5 +1043,19 @@
   }
   .work-review__file {
     align-items: flex-start;
+  }
+}
+
+@media (max-width: 720px) {
+  .works-deadline {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 8px;
+  }
+  .works-deadlines__chips {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+  .works-deadline-chip {
+    border-radius: var(--radius-sm);
   }
 }

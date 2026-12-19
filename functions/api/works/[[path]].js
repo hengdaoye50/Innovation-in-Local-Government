@@ -36,11 +36,28 @@ import {
   storageKind,
   storageReady,
 } from "../../lib/blobstore.js";
+import {
+  COURSE_NAMES,
+  closedDeadlineFor,
+  listDeadlines,
+  formatDeadlineBeijing,
+} from "../../lib/deadlines.js";
 
 const MAX_TITLE = 80;
 const MAX_SUMMARY = 2000;
 const MAX_FILES = 3;
 const MAX_LINKS = 5;
+
+/** 截止后被拒的响应：带上设置项与截止时间，前端可据此提示 */
+function deadlineFail(item) {
+  const label =
+    item.type === "course" ? `《${item.label}》课程的材料` : item.label;
+  return fail(
+    `${label}提交已于 ${formatDeadlineBeijing(item.deadline)} 截止（北京时间）`,
+    403,
+    { code: "deadline_passed", target: item.key, deadline: item.deadline }
+  );
+}
 
 function readPayload(body) {
   const kind = WORK_KINDS.includes(String(body.kind || "")) ? String(body.kind) : "other";
@@ -108,8 +125,15 @@ export async function onRequest(context) {
     // 迁移没跑时给出可执行的说明，而不是让每条路由各撞一个「no such table」500。
     // 取附件（GET /works/files/:id）不依赖 works 表，放行。
     const readExistingFile = first === "files" && Boolean(second) && request.method === "GET";
-    if (!readExistingFile && !(await hasWorks(env))) {
+    // 截止时间读取只看 work_deadlines 表，不依赖 works 表
+    const readDeadlines = first === "deadlines" && !second && request.method === "GET";
+    if (!readExistingFile && !readDeadlines && !(await hasWorks(env))) {
       return fail("材料提交暂不可用：数据库迁移未完成，请先执行 0012 迁移", 503);
+    }
+
+    /* —— 提交截止时间（学生与教师读同一份） —— */
+    if (readDeadlines) {
+      return ok(await listDeadlines(env));
     }
 
     /* —— 附件上传 —— */
@@ -294,6 +318,12 @@ export async function onRequest(context) {
       if (!data.files.length && !data.links.length) {
         return fail("至少交一个文件，或者填一个在线文档链接");
       }
+      // 截止时间按课程设置；《政治学原理》期中作业单独按材料类型锁时间
+      if (data.kind !== "politics-midterm" && !COURSE_NAMES.includes(data.course)) {
+        return fail("请选择课程");
+      }
+      const closed = await closedDeadlineFor(env, data);
+      if (closed) return deadlineFail(closed);
       // 附件必须是自己传的：别的材料的附件 id 会随公开列表下发，不拦就能被挂走
       const stolen = await filesOwnedBy(env, data.files, [session.id]);
       if (stolen.length) return fail("附件已失效，请重新上传后再提交", 409);
@@ -345,6 +375,11 @@ export async function onRequest(context) {
       if (!data.files.length && !data.links.length) {
         return fail("至少交一个文件，或者填一个在线文档链接");
       }
+      if (data.kind !== "politics-midterm" && !COURSE_NAMES.includes(data.course)) {
+        return fail("请选择课程");
+      }
+      const closed = await closedDeadlineFor(env, data);
+      if (closed) return deadlineFail(closed);
       const stolen = await filesOwnedBy(env, data.files, [session.id, work.authorId]);
       if (stolen.length) return fail("附件已失效，请重新上传后再提交", 409);
 

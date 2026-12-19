@@ -6,6 +6,12 @@ import { createCommentBlock } from "../components/comments.js";
 import { mountDocPreview } from "../components/doc-preview.js";
 import { getState } from "../lib/store.js";
 import { SITE } from "../components/chrome.js";
+import {
+  deadlineTargetFor,
+  deadlinePassed,
+  formatDeadline,
+  remainingText,
+} from "../lib/deadlines.js";
 
 const STATUS = {
   submitted: { text: "待批阅", cls: "tag--quiet" },
@@ -37,9 +43,14 @@ export async function mountWorks(root) {
   const shell = root.querySelector(".works");
 
   let items = [];
+  let deadlineItems = [];
   try {
-    const res = await worksApi.mine();
+    const [res, deadlineRes] = await Promise.all([
+      worksApi.mine(),
+      worksApi.deadlines().catch(() => null),
+    ]);
     items = Array.isArray(res?.items) ? res.items : [];
+    deadlineItems = Array.isArray(deadlineRes?.items) ? deadlineRes.items : [];
   } catch (err) {
     // 读取失败要和「一份都没有」区分开，并且给一个能重试的动作
     shell.innerHTML = `<div class="empty" data-tone="err">
@@ -56,6 +67,8 @@ export async function mountWorks(root) {
   }, {});
   const pendingReview = counts.submitted || 0;
   const returned = counts.returned || 0;
+  const deadlineByKey = new Map(deadlineItems.map((it) => [it.key, it]));
+  const activeDeadlines = deadlineItems.filter((d) => d.deadline);
 
   shell.innerHTML = `
     <header class="works__head">
@@ -84,9 +97,33 @@ export async function mountWorks(root) {
     </div>
 
     ${
+      activeDeadlines.length
+        ? `<section class="works-deadlines works-deadlines--student" aria-label="提交截止时间">
+            <div class="eyebrow">提交截止时间</div>
+            <div class="works-deadlines__chips">
+              ${activeDeadlines
+                .map((d) => {
+                  const passed = deadlinePassed(d.deadline);
+                  return `<span class="works-deadline-chip${passed ? " is-passed" : ""}">
+                    <span class="works-deadline-chip__label">${esc(d.label)}</span>
+                    <span class="works-deadline-chip__time mono">${esc(
+                      formatDeadline(d.deadline)
+                    )}</span>
+                    <span class="works-deadline-chip__state">${
+                      passed ? "已截止" : esc(remainingText(d.deadline))
+                    }</span>
+                  </span>`;
+                })
+                .join("")}
+            </div>
+          </section>`
+        : ""
+    }
+
+    ${
       items.length
         ? `<div class="works__list">
-            ${items.map(rowHtml).join("")}
+            ${items.map((w) => rowHtml(w, deadlineByKey)).join("")}
           </div>`
         : `<div class="works__empty">
             <div class="eyebrow">尚无提交记录</div>
@@ -100,10 +137,12 @@ export async function mountWorks(root) {
   document.title = `材料提交 · ${SITE.short}`;
 }
 
-function rowHtml(work) {
+function rowHtml(work, deadlineByKey) {
   const status = STATUS[work.status] || STATUS.submitted;
   const verdict = VERDICT[work.verdict];
   const files = work.files || [];
+  const deadline = deadlineByKey?.get(deadlineTargetFor(work.kind, work.course));
+  const deadlineBlocked = Boolean(deadline?.deadline && deadlinePassed(deadline.deadline));
   return `
     <article class="works__row reveal" data-work="${esc(work.id)}">
       <div class="works__row-main">
@@ -137,9 +176,11 @@ function rowHtml(work) {
         <span class="meta mono">${esc((work.createdAt || "").slice(0, 10))}</span>
         ${
           work.canEdit
-            ? `<a class="btn btn--quiet btn--sm" href="#/works/${esc(work.id)}/edit">${
-                work.status === "returned" ? "改后重交" : "改一改"
-              }</a>`
+            ? deadlineBlocked
+              ? `<span class="tag tag--quiet" title="已过提交截止时间">已截止</span>`
+              : `<a class="btn btn--quiet btn--sm" href="#/works/${esc(work.id)}/edit">${
+                  work.status === "returned" ? "改后重交" : "改一改"
+                }</a>`
             : ""
         }
       </div>
@@ -156,8 +197,14 @@ export async function mountWorkDetail(root, id) {
   </div></main>`;
 
   let work = null;
+  let deadlineItems = [];
   try {
-    work = await worksApi.detail(id);
+    const [detail, deadlineRes] = await Promise.all([
+      worksApi.detail(id),
+      worksApi.deadlines().catch(() => null),
+    ]);
+    work = detail;
+    deadlineItems = Array.isArray(deadlineRes?.items) ? deadlineRes.items : [];
   } catch {
     work = null;
   }
@@ -175,6 +222,10 @@ export async function mountWorkDetail(root, id) {
   const verdict = VERDICT[work.verdict];
   const files = work.files || [];
   const own = work.canEdit;
+  const deadline = deadlineItems.find(
+    (it) => it.key === deadlineTargetFor(work.kind, work.course)
+  );
+  const deadlineBlocked = Boolean(deadline?.deadline && deadlinePassed(deadline.deadline));
 
   root.innerHTML = `
     <main class="detail-page">
@@ -201,9 +252,20 @@ export async function mountWorkDetail(root, id) {
             ${
               own
                 ? `<div class="works-detail__actions">
-                    <a class="btn btn--ghost btn--sm" href="#/works/${esc(work.id)}/edit">改一改</a>
+                    ${
+                      deadlineBlocked
+                        ? `<span class="tag tag--quiet" title="已过提交截止时间">已截止</span>`
+                        : `<a class="btn btn--ghost btn--sm" href="#/works/${esc(work.id)}/edit">改一改</a>`
+                    }
                     <button class="btn btn--quiet btn--sm" type="button" data-withdraw>撤回</button>
                   </div>`
+                : ""
+            }
+            ${
+              own && deadline?.deadline
+                ? `<div class="meta mono">提交截止 ${esc(formatDeadline(deadline.deadline))}${
+                    deadlineBlocked ? "（已截止）" : ""
+                  }</div>`
                 : ""
             }
           </header>

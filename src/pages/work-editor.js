@@ -2,6 +2,12 @@
 import { esc, toast, confirmDialog } from "../lib/dom.js";
 import { works as worksApi, workFiles } from "../lib/api.js";
 import { COURSES, TERMS, WORK_KINDS } from "../lib/courses.js";
+import {
+  deadlineTargetFor,
+  deadlinePassed,
+  formatDeadline,
+  remainingText,
+} from "../lib/deadlines.js";
 
 const MAX_FILES = 3;
 const MAX_FILE_MB = 20;
@@ -46,6 +52,14 @@ export async function mountWorkEditor(root, id = "") {
     }
   }
 
+  let deadlineItems = [];
+  try {
+    const res = await worksApi.deadlines();
+    deadlineItems = Array.isArray(res?.items) ? res.items : [];
+  } catch {
+    deadlineItems = [];
+  }
+
   root.innerHTML = editorHtml(work);
   const page = root.querySelector("[data-work-form]");
   const kindSel = page.querySelector("[data-kind]");
@@ -60,6 +74,40 @@ export async function mountWorkEditor(root, id = "") {
   const linkList = page.querySelector("[data-link-list]");
   const statusEl = page.querySelector("[data-status]");
   const submitBtn = page.querySelector("[data-submit]");
+  const deadlineNote = page.querySelector("[data-deadline-note]");
+  const deadlineByKey = new Map(deadlineItems.map((it) => [it.key, it]));
+  let submitting = false;
+
+  const currentDeadline = () => {
+    const key = deadlineTargetFor(kindSel.value, courseSel.value);
+    return key ? deadlineByKey.get(key) || null : null;
+  };
+  const deadlineBlocked = () => {
+    const item = currentDeadline();
+    return Boolean(item?.deadline && deadlinePassed(item.deadline));
+  };
+  const updateDeadlineNote = () => {
+    const item = currentDeadline();
+    const passed = Boolean(item?.deadline && deadlinePassed(item.deadline));
+    const name = item ? (item.type === "course" ? `「${item.label}」` : item.label) : "";
+    deadlineNote.dataset.state = passed ? "passed" : item?.deadline ? "open" : "";
+    if (!item || !item.deadline) {
+      deadlineNote.textContent = item
+        ? `${name}未设置提交截止时间。`
+        : kindSel.value === "politics-midterm"
+          ? "《政治学原理》期中作业未设置提交截止时间。"
+          : "请选择课程；提交截止时间按课程设置。";
+    } else if (passed) {
+      deadlineNote.innerHTML = `${esc(name)}的提交已于 <b>${esc(
+        formatDeadline(item.deadline)
+      )}</b> 截止，不能再${work ? "改稿" : "提交"}。`;
+    } else {
+      deadlineNote.innerHTML = `${esc(name)}提交截止：<b>${esc(
+        formatDeadline(item.deadline)
+      )}</b>（${esc(remainingText(item.deadline))}）`;
+    }
+    submitBtn.disabled = submitting || passed;
+  };
 
   /** @type {{id:string,name:string,size:number,mime:string}[]} */
   let files = (work?.files || []).map((f) => ({
@@ -193,8 +241,19 @@ export async function mountWorkEditor(root, id = "") {
   const updateKindHint = () => {
     const kind = WORK_KINDS.find((k) => k.value === kindSel.value);
     page.querySelector("[data-kind-hint]").textContent = kind ? kind.hint : "";
+    const placeholder = courseSel.querySelector('option[value=""]');
+    if (placeholder) {
+      placeholder.textContent =
+        kindSel.value === "politics-midterm"
+          ? "不指定（按材料类型设置截止时间）"
+          : "请选择课程";
+    }
   };
-  kindSel.addEventListener("change", updateKindHint);
+  kindSel.addEventListener("change", () => {
+    updateKindHint();
+    updateDeadlineNote();
+  });
+  courseSel.addEventListener("change", updateDeadlineNote);
 
   page.querySelector("[data-cancel]").addEventListener("click", async () => {
     const dirty =
@@ -234,8 +293,19 @@ export async function mountWorkEditor(root, id = "") {
       toast("至少交一个文件，或者填一个在线文档链接", { type: "error" });
       return;
     }
+    if (payload.kind !== "politics-midterm" && !COURSES.includes(payload.course)) {
+      toast("请选择课程", { type: "error" });
+      courseSel.focus();
+      return;
+    }
+    if (deadlineBlocked()) {
+      toast("已过提交截止时间，不能再提交或改稿", { type: "error" });
+      updateDeadlineNote();
+      return;
+    }
 
-    submitBtn.disabled = true;
+    submitting = true;
+    updateDeadlineNote();
     statusEl.textContent = work ? "保存中…" : "提交中…";
     statusEl.dataset.state = "";
     try {
@@ -248,7 +318,8 @@ export async function mountWorkEditor(root, id = "") {
       statusEl.textContent = err.message || "没能提交";
       statusEl.dataset.state = "err";
     } finally {
-      submitBtn.disabled = false;
+      submitting = false;
+      updateDeadlineNote();
     }
   };
 
@@ -261,6 +332,7 @@ export async function mountWorkEditor(root, id = "") {
   renderFiles();
   renderLinks();
   updateKindHint();
+  updateDeadlineNote();
 
   document.title = work ? `改稿 · ${work.title}` : "提交材料";
 }
@@ -318,6 +390,8 @@ function editorHtml(work) {
             </select>
           </label>
         </div>
+
+        <p class="work-form__deadline" data-deadline-note></p>
 
         <label class="field">
           <span class="field__label">标题</span>

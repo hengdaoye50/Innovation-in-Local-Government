@@ -148,6 +148,8 @@ export const works = {
   summary: () => api.get("/api/works?summary=1"),
   // 留档导出的一页清单（服务端按分页给，附件再逐个取）
   exportPage: (params = {}) => api.get(`/api/works?export=1&${workQuery(params)}`),
+  // 各课程 / 期中作业的提交截止时间（学生与教师读同一份）
+  deadlines: () => api.get("/api/works/deadlines"),
   // 已放上展示板的：所有人可见
   featured: (limit = 24) => api.get(`/api/works?featured=1&limit=${limit}`),
   detail: (id) => api.get(`/api/works/${encodeURIComponent(id)}`),
@@ -246,6 +248,9 @@ export const admin = {
   users: () => api.get("/api/admin/users"),
   setUserRole: (id, role) => api.patch(`/api/admin/users/${id}`, { role }),
   setUserStatus: (id, status) => api.patch(`/api/admin/users/${id}`, { status }),
+  // 材料提交截止时间：deadline 传 null 清除
+  setWorkDeadline: (target, deadline) =>
+    api.put("/api/admin/work-deadlines", { target, deadline }),
 };
 
 /**

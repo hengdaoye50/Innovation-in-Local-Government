@@ -193,6 +193,12 @@ MPA课程AI辅学项目开发/
 - 现有类型：案例分析报告、课堂展示课件、读书报告、文献评析、《政治学原理》期中作业、其他材料。
 - 《政治学原理》期中作业在后台有独立页签「政治学原理」，队列固定按
   `politics-midterm` 过滤并收起类型筛选；提交、附件、批阅三档结论与展出逻辑与其它材料完全一致。
+- **提交截止时间**：后台按课程设置（`COURSES` 两门各一条），《政治学原理》期中作业在自己的页签单独一条
+  （按材料类型 `kind:politics-midterm`，因为这门课不在 `COURSES` 里）。`datetime-local` 精确到分钟，
+  存 `work_deadlines`（UTC ISO）；**到所选分钟结束前仍可提交**，下一分钟起 `POST /api/works` 与
+  `PUT /api/works/:id` 一律 403 `detail.code=deadline_passed`。上传附件不按时间拦，最终提交才判。
+  非期中作业的材料提交 / 改稿**必须选课程**（前后端一致），否则无法对应课程截止时间；期中作业可不选。
+  缺表（0016 未跑）时读接口 `ready:false`、提交不拦，后台提示先跑迁移。
 
 ### MPA 作业
 
@@ -266,6 +272,8 @@ works      id, kind, title, course, term, group_name, members, summary, links_js
            reviewer_id, reviewer_name, reviewed_at, featured, featured_at,
            created_at, updated_at
 work_files id, work_id, owner_id, file_name, mime, size, storage(r2|kv), created_at
+work_deadlines target(course:课程名|kind:politics-midterm), deadline(UTC ISO), updated_at,
+           updated_by, updated_name
 homework   id, author_id, author_name, student_name, student_no, assigned_date,
            problem, body, status(draft|submitted|graded), score(0–10), comment,
            reviewer_id, reviewer_name, reviewed_at, created_at, updated_at
@@ -310,6 +318,8 @@ office_hours id, student_id, student_name, topic, note, prefer_date, prefer_slot
 - `FILES` 绑定缺失时 `blobstore.js` 自动退回 KV（总量 1GB，只够过渡），
   `work_files.storage` 记着每个附件当初落在哪，换存储后老附件照旧能取。
 - **后台留档导出**（材料批阅页的「留档导出」）：按类型把已提交材料打成一个 ZIP。
+  通用「材料批阅」页签只列其余五类，**不再列《政治学原理》期中作业**；该类型只在「政治学原理」
+  页签保留自己的导出入口（后端 `?export=1&kind=politics-midterm` 与 `?summary=1` 不变）。
   清单与附件分两步取——`GET /api/works?export=1&kind=…` 分页给材料清单（每页 100，
   服务端只回元信息），附件仍走 `/api/works/files/:id`，ZIP 在浏览器里拼（`src/lib/zip.js`，
   store 不压缩）。**不要在 Functions 里打 ZIP**：CPU 限额撑不住几百 MB 的压缩，
