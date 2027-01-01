@@ -2,7 +2,7 @@
 
 > 用途：把仓库的提交历史（2026-10-22 起，约 130 个提交）压成一条能读的时间线，交代每一轮改了什么、为什么改、对应哪些提交；同时记录文件清理与恢复方式。
 > 与其它文档的分工：`HANDOFF.md` 是当下的运行手册与踩坑清单，`HANDOFF-DEEPSEEK.md` 是接管快照，`CLAUDE.md` 是规范。本文件只管**纵向的版本脉络**。
-> 事实口径：本文件内容以 `git log` 与当次实测为准，不凭记忆补写。最后更新：2027-01-01 · 阶段 24（《地方政府创新》期末作业）为未提交的工作区改动
+> 事实口径：本文件内容以 `git log` 与当次实测为准，不凭记忆补写。最后更新：2027-01-01 · 阶段 24（《地方政府创新》期末作业）已上线（`f512bd1`）
 
 ---
 
@@ -357,9 +357,12 @@
 政治学原理回归、summary / export / queue 含新类型、学生导出 403、测试后截止设置恢复原状）
 + CDP 页面走查 28 项（新页签与标题、独立导出与截止设置、通用页签不变、截止显示 2027-01-28 23:59、
 学生列表与提交页联动、1440 页签不裁切、1440 / 390 无横向溢出）+ 截图目检。
-本地已跑 0017；上线前需在远端执行 0017。
+上线（2027-01-01）：先远端执行 `0017_localgov_final_deadline.sql`，再 push；Actions
+`Deploy to Cloudflare Pages` 成功（run 53145566320），线上 `/api/works/deadlines` 返回 4 个目标，
+`kind:localgov-final` 截止为 `2027-01-28T15:59:00.000Z`；线上 JS 哈希与本地 `dist/` 一致且包含新类型。
+本地与线上均已跑 0017。
 
-代表提交：（本次）
+代表提交：`f512bd1`
 
 ---
 
@@ -385,7 +388,7 @@
 | 0014 | `qa_threads` / `qa_messages` / `office_hours` | 师生互联；`slot_key` 上有 partial unique index 防时段相撞 |
 | 0015 | `homework` | MPA 作业；0–10 分 + 可选评语，只有本人与教师可见 |
 | 0016 | `work_deadlines` | 材料提交截止时间（按课程 / 期中作业，存 UTC ISO）；缺表降级为不限制 |
-| 0017 | 数据迁移 | `kind:localgov-final` 默认截止 2027-01-28 23:59 北京（覆盖到 23:59:59），`INSERT OR IGNORE` |
+| 0017 | 数据迁移 | `kind:localgov-final` 默认截止 2027-01-28 23:59 北京（覆盖到 23:59:59），`INSERT OR IGNORE`；已在线上执行 |
 
 铁律：SQLite 的 `ALTER TABLE ADD COLUMN` 没有 `IF NOT EXISTS`，重跑必炸。记账（`d1_migrations`）与线上真实结构不一致时，按 `scripts/repair-migrations-0003-0007.sql` 补表补列再补版本号，不要盲目 `migrations apply`。
 
