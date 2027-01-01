@@ -1,10 +1,12 @@
 /** 提交截止时间的前端口径：与服务端 functions/lib/deadlines.js 对应 */
 
+import { SPECIAL_WORK_KINDS } from "./courses.js";
+
 export const MINUTE_MS = 60_000;
 
 /** 一份材料该看哪一条截止时间；key 与服务端 DEADLINE_TARGETS 一致 */
 export function deadlineTargetFor(kind, course) {
-  if (kind === "politics-midterm") return "kind:politics-midterm";
+  if (SPECIAL_WORK_KINDS.includes(kind)) return `kind:${kind}`;
   const name = String(course || "").trim();
   return name ? `course:${name}` : "";
 }

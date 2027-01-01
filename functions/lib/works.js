@@ -2,7 +2,15 @@
 
 import { maskName } from "./db.js";
 
-const KINDS = ["case-report", "slides", "reading-report", "lit-review", "politics-midterm", "other"];
+const KINDS = [
+  "case-report",
+  "slides",
+  "reading-report",
+  "lit-review",
+  "politics-midterm",
+  "localgov-final",
+  "other",
+];
 export const WORK_KINDS = KINDS;
 
 export const KIND_LABEL = {
@@ -11,6 +19,7 @@ export const KIND_LABEL = {
   "reading-report": "读书报告",
   "lit-review": "文献评析",
   "politics-midterm": "《政治学原理》期中作业",
+  "localgov-final": "《地方政府创新》期末作业",
   other: "其他材料",
 };
 

@@ -2,7 +2,7 @@
 import { esc, qs, qsa, toast, timeAgo, formatDate, zhWords, mountReveal, confirmDialog, debounce } from "../lib/dom.js";
 import { admin as adminApi, cases as casesApi, api, works as worksApi, workFiles, homework as homeworkApi, questions as qaApi, officeHours as ohApi } from "../lib/api.js";
 import { getState, ROLE_LABEL } from "../lib/store.js";
-import { COURSES, TERMS, WORK_KINDS } from "../lib/courses.js";
+import { COURSES, TERMS, WORK_KINDS, SPECIAL_WORK_KINDS } from "../lib/courses.js";
 import { mountDocPreview } from "../components/doc-preview.js";
 import { createCalendar, createSlotPicker } from "../components/calendar.js";
 import { renderMarkdown } from "../lib/markdown.js";
@@ -58,6 +58,7 @@ export function mountAdmin(root) {
         <button class="admin__tab" data-tab="cases" role="tab">案例审核</button>
         <button class="admin__tab" data-tab="works" role="tab">材料批阅</button>
         <button class="admin__tab" data-tab="midterm" role="tab">政治学原理</button>
+        <button class="admin__tab" data-tab="final" role="tab">地方政府创新</button>
         <button class="admin__tab" data-tab="homework" role="tab">
           MPA 作业批阅<b class="admin__tab-badge" data-homework-badge hidden></b>
         </button>
@@ -74,6 +75,7 @@ export function mountAdmin(root) {
       <section class="admin__panel" data-panel="cases" hidden></section>
       <section class="admin__panel" data-panel="works" hidden></section>
       <section class="admin__panel" data-panel="midterm" hidden></section>
+      <section class="admin__panel" data-panel="final" hidden></section>
       <section class="admin__panel" data-panel="homework" hidden></section>
       <section class="admin__panel" data-panel="slides" hidden></section>
       <section class="admin__panel" data-panel="posts" hidden></section>
@@ -88,6 +90,7 @@ export function mountAdmin(root) {
     cases: qs('[data-panel="cases"]', root),
     works: qs('[data-panel="works"]', root),
     midterm: qs('[data-panel="midterm"]', root),
+    final: qs('[data-panel="final"]', root),
     homework: qs('[data-panel="homework"]', root),
     slides: qs('[data-panel="slides"]', root),
     posts: qs('[data-panel="posts"]', root),
@@ -105,6 +108,12 @@ export function mountAdmin(root) {
         kind: "politics-midterm",
         title: "《政治学原理》期中作业",
         hint: "只列《政治学原理》期中作业；批阅方式与其它材料一致：三档结论 + 一句评语，可放上展示板。",
+      }),
+    final: () =>
+      renderWorksQueue(panels.final, {
+        kind: "localgov-final",
+        title: "《地方政府创新》期末作业",
+        hint: "只列《地方政府创新》期末作业；批阅方式与其它材料一致：三档结论 + 一句评语，可放上展示板。",
       }),
     homework: () => renderHomeworkQueue(panels.homework),
     slides: () => renderSlides(panels.slides),
@@ -1328,13 +1337,13 @@ function fileSizeText(bytes) {
 
 /**
  * 留档导出区：一类一个按钮，点下去在浏览器里打 ZIP（服务端只出清单与附件）。
- * 固定类型的页签（政治学原理）只放这一类的按钮。
- * 通用「材料批阅」页签不再列《政治学原理》期中作业——它只在「政治学原理」页签里导出。
+ * 固定类型的页签（政治学原理 / 地方政府创新）只放这一类的按钮。
+ * 通用「材料批阅」页签不再列特殊类型——它们只在各自的独立页签里导出。
  */
 function worksExportMarkup(lockedKind) {
   const kinds = lockedKind
     ? WORK_KINDS.filter((k) => k.value === lockedKind)
-    : WORK_KINDS.filter((k) => k.value !== "politics-midterm");
+    : WORK_KINDS.filter((k) => !SPECIAL_WORK_KINDS.includes(k.value));
   return `
     <section class="works-export" data-export>
       <div class="works-export__head">
@@ -1370,15 +1379,16 @@ function worksExportMarkup(lockedKind) {
 
 /* —————— 提交截止时间设置 —————— */
 
-function worksDeadlinesMarkup() {
+function worksDeadlinesMarkup(lockedKind) {
+  const hint = lockedKind
+    ? "设置这类材料的提交截止时间，精确到分钟；到所选分钟结束前仍可提交。未设置表示不限制。"
+    : "按课程设置材料提交的截止时间，精确到分钟；到所选分钟结束前仍可提交。未设置表示不限制。";
   return `
     <section class="works-deadlines" data-deadlines>
       <div class="works-export__head">
         <div class="works-export__intro">
           <div class="eyebrow">提交截止时间</div>
-          <p class="works-deadlines__hint">
-            按课程设置材料提交的截止时间，精确到分钟；到所选分钟结束前仍可提交。未设置表示不限制。
-          </p>
+          <p class="works-deadlines__hint">${hint}</p>
         </div>
       </div>
       <div class="works-deadlines__list" data-deadline-list>
@@ -1397,7 +1407,7 @@ function deadlineStateText(item) {
 }
 
 /**
- * 通用材料批阅页签只显示两门课程的截止时间；政治学原理页签只显示期中作业那一条。
+ * 通用材料批阅页签只显示两门课程的截止时间；政治学原理 / 地方政府创新页签只显示各自那条。
  * 数据来自 /api/works/deadlines，可设置项由服务端的 DEADLINE_TARGETS 决定。
  */
 async function mountWorksDeadlines(host, lockedKind) {
@@ -1535,7 +1545,7 @@ async function renderWorksQueue(panel, options = {}) {
         <p class="field__hint">${esc(hint)}</p>
       </header>
 
-      ${worksDeadlinesMarkup()}
+      ${worksDeadlinesMarkup(lockedKind)}
       ${worksExportMarkup(lockedKind)}
 
       <div class="works-queue__filters${lockedKind ? " works-queue__filters--3" : ""}">

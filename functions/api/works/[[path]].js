@@ -38,6 +38,7 @@ import {
 } from "../../lib/blobstore.js";
 import {
   COURSE_NAMES,
+  KIND_DEADLINE_KINDS,
   closedDeadlineFor,
   listDeadlines,
   formatDeadlineBeijing,
@@ -318,8 +319,8 @@ export async function onRequest(context) {
       if (!data.files.length && !data.links.length) {
         return fail("至少交一个文件，或者填一个在线文档链接");
       }
-      // 截止时间按课程设置；《政治学原理》期中作业单独按材料类型锁时间
-      if (data.kind !== "politics-midterm" && !COURSE_NAMES.includes(data.course)) {
+      // 截止时间按课程设置；期中 / 期末等特殊类型单独按材料类型锁时间
+      if (!KIND_DEADLINE_KINDS.includes(data.kind) && !COURSE_NAMES.includes(data.course)) {
         return fail("请选择课程");
       }
       const closed = await closedDeadlineFor(env, data);
@@ -375,7 +376,7 @@ export async function onRequest(context) {
       if (!data.files.length && !data.links.length) {
         return fail("至少交一个文件，或者填一个在线文档链接");
       }
-      if (data.kind !== "politics-midterm" && !COURSE_NAMES.includes(data.course)) {
+      if (!KIND_DEADLINE_KINDS.includes(data.kind) && !COURSE_NAMES.includes(data.course)) {
         return fail("请选择课程");
       }
       const closed = await closedDeadlineFor(env, data);

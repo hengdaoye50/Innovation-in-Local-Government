@@ -15,5 +15,16 @@ export const WORK_KINDS = [
     label: "《政治学原理》期中作业",
     hint: "《政治学原理》课程的期中作业，按任课教师要求提交",
   },
+  {
+    value: "localgov-final",
+    label: "《地方政府创新》期末作业",
+    hint: "《地方政府创新》课程的期末作业，按任课教师要求提交",
+  },
   { value: "other", label: "其他材料", hint: "不属于以上几类的课程材料" },
 ];
+
+/**
+ * 有独立后台页签、按材料类型单独设截止时间的特殊类型。
+ * 服务端 functions/lib/deadlines.js 的 KIND_DEADLINE_KINDS 必须与它一致。
+ */
+export const SPECIAL_WORK_KINDS = ["politics-midterm", "localgov-final"];

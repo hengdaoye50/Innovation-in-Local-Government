@@ -1,12 +1,20 @@
-/** 材料提交截止时间：按课程 / 《政治学原理》期中作业设置，精确到分钟 */
+/** 材料提交截止时间：按课程 / 特殊材料类型（期中、期末作业）设置，精确到分钟 */
+
+import { KIND_LABEL } from "./works.js";
 
 /** 与 src/lib/courses.js 的 COURSES 保持一致，改动时两边一起改 */
 export const COURSE_NAMES = ["地方政府创新", "公共政策分析"];
 
 /**
+ * 有独立后台页签、按材料类型单独设截止时间的特殊类型。
+ * 与 src/lib/courses.js 的 SPECIAL_WORK_KINDS 保持一致，改动时两边一起改。
+ */
+export const KIND_DEADLINE_KINDS = ["politics-midterm", "localgov-final"];
+
+/**
  * 可设置截止时间的对象。
- *   course:* —— 材料提交时选了该课程（《政治学原理》期中作业以外的材料必须选课程）
- *   kind:*   —— 只有《政治学原理》期中作业用它：这门课不在 COURSES 里，按材料类型锁定
+ *   course:* —— 材料提交时选了该课程（特殊类型以外的材料必须选课程）
+ *   kind:*   —— 期中 / 期末等特殊作业类型：它们不按 COURSES 里那门课算，按材料类型锁定
  */
 export const DEADLINE_TARGETS = [
   ...COURSE_NAMES.map((course) => ({
@@ -16,13 +24,13 @@ export const DEADLINE_TARGETS = [
     course,
     kind: "",
   })),
-  {
-    key: "kind:politics-midterm",
+  ...KIND_DEADLINE_KINDS.map((kind) => ({
+    key: `kind:${kind}`,
     type: "kind",
-    label: "《政治学原理》期中作业",
+    label: KIND_LABEL[kind] || kind,
     course: "",
-    kind: "politics-midterm",
-  },
+    kind,
+  })),
 ];
 
 const TARGET_KEYS = new Set(DEADLINE_TARGETS.map((t) => t.key));
@@ -34,7 +42,7 @@ export function isDeadlineTarget(key) {
 
 /** 一份材料该看哪一条截止时间；返回空串表示没有对应设置 */
 export function deadlineTargetFor(kind, course) {
-  if (kind === "politics-midterm") return "kind:politics-midterm";
+  if (KIND_DEADLINE_KINDS.includes(kind)) return `kind:${kind}`;
   const name = String(course || "").trim();
   if (COURSE_NAMES.includes(name)) return `course:${name}`;
   return "";

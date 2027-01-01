@@ -574,7 +574,8 @@
 
 .admin__tab {
   position: relative;
-  padding: 12px 20px;
+  /* 页签已有 11 个（期中、期末各占一个），1440 下 20px 会让最后一个被横向裁掉 */
+  padding: 12px 16px;
   font-size: 15px;
   font-weight: 500;
   color: var(--ink-2);
@@ -585,8 +586,8 @@
 .admin__tab::after {
   content: "";
   position: absolute;
-  left: 20px;
-  right: 20px;
+  left: 16px;
+  right: 16px;
   bottom: -1px;
   height: 1.5px;
   background: var(--gold);

@@ -3,9 +3,8 @@
 > 给下一位接手这个仓库的人/agent 看的。目标：读完这一份，能在半小时内把项目跑起来、知道哪些地方碰过、哪些坑别踩第二遍。
 > 规范类文档（必须遵守）是 `CLAUDE.md`（工程约定）、`DESIGN.md`（视觉体系）、`PLAN.md`（架构与选型）。本文件只补充「当下状态 + 运行手册 + 踩过的坑 + 下一步」。
 >
-> 最后更新：2026-12-19 · 材料提交新增按课程 / 期中作业的分钟级截止时间（后台可设），
-> 通用材料批阅的留档导出不再列《政治学原理》期中作业（该类型只在「政治学原理」页签导出）；
-> 已提交并部署（`62d278f`），线上已验证
+> 最后更新：2027-01-01 · 材料提交新增《地方政府创新》期末作业类型与后台独立页签「地方政府创新」，
+> 截止时间设为 2027-01-28 23:59（按分钟设置，覆盖到 23:59:59）；本地走查通过，改动尚未提交
 
 ---
 
@@ -15,7 +14,7 @@
 | --- | --- |
 | 线上站点 | <https://innovation.jinhuazhang.top>（Pages 默认域 `innovation-localgov.pages.dev` 同时可用） |
 | 仓库 | `hengdaoye50/Innovation-in-Local-Government`，主分支 `main` |
-| 当前提交 | `62d278f`（材料提交截止时间与导出调整），已推 `origin/main` 并部署成功 |
+| 当前提交 | `cb743e0`（补记截止时间上线验证）；本轮《地方政府创新》期末作业改动在工作区，未提交 |
 | Cloudflare 账号 | `f759170b06c5d376c6fc3829c1b58cbe` |
 | Pages 项目 | `innovation-localgov` |
 | 绑定 | D1 `DB` → `innovation-localgov`；KV `SESSIONS`；R2 `FILES` → `innovation-works` |
@@ -46,13 +45,13 @@ git push origin main                                             # 触发部署�
 | 案例地图 | `#/`、`#/case/:id` | 首页首屏。SVG 浮雕中国地图 + 光点，点光点出浮卡，进案例详情；地图下方是 MPA 作业气泡 | `pages/atlas.js`、`components/map.js` | `cases` |
 | 协作工作台 | `#/`（区块 `#studio`） | 与模型对话检索材料 → 右侧写 1000–1500 字梗概 → 提交（自动质检） | `pages/studio.js`、`api/chat/*`、`lib/review.js` | `cases` |
 | 课堂展示 | `#/`（区块 `#slides`）、`#/slide/:id` | 展示墙：教师放上来的材料 + 历史展位，含投影模式与讨论 | `pages/slides.js`、`pages/detail.js` | `works`、`slides`、`comments` |
-| 材料提交 | `#/works`、`#/works/new`、`#/works/:id`、`#/works/:id/edit` | 学生交案例报告/课件/读书报告/文献评析/《政治学原理》期中作业；教师批阅三档结论；后台按课程设分钟级截止时间（期中作业单独一条）；择优上展示板；附件在线预览（PDF 内嵌 + Word 转网页排版） | `pages/works.js`、`pages/work-editor.js`、`api/works/*`、`lib/works.js`、`lib/deadlines.js`、`components/doc-preview.js` | `works`、`work_files`、`work_deadlines` |
+| 材料提交 | `#/works`、`#/works/new`、`#/works/:id`、`#/works/:id/edit` | 学生交案例报告/课件/读书报告/文献评析/《政治学原理》期中作业/《地方政府创新》期末作业；教师批阅三档结论；后台按课程或特殊类型设分钟级截止时间；择优上展示板；附件在线预览（PDF 内嵌 + Word 转网页排版） | `pages/works.js`、`pages/work-editor.js`、`api/works/*`、`lib/works.js`、`lib/deadlines.js`、`components/doc-preview.js` | `works`、`work_files`、`work_deadlines` |
 | MPA 作业 | `#/homework`、`#/homework/new`、`#/homework/:id`、`#/homework/:id/edit` | 地图下方气泡进入带工具栏的 Markdown 编辑器；手填姓名/学号/日期/题干；可暂存并继续写；教师按 0–10 分批阅（评语可选，可只点完成） | `pages/homework.js`、`pages/homework-editor.js`、`lib/md-toolbar.js`、`api/homework/*`、`lib/homework.js` | `homework` |
 | 文献共读 | `#/`（区块 `#blog`）、`#/reading/:id` | 方法论文献：划线、边注、脉络图、讨论 | `pages/blog.js`、`pages/reading.js`、`api/readings/*` | `annotations`、`comments` |
 | 调研足迹 | `#/`（区块 `#field`）、`#/field/:id`、`#/field/new`、`#/field/:id/edit` | 图文游记：Markdown 双栏编辑、压图上传、点图放大；作者与教师可改稿 | `pages/field.js`、`pages/survey.js`、`pages/survey-editor.js` | `surveys`、`survey_images` |
 | 个人页 | `#/me` | 昵称、头像、改密码、我的作品/材料/调研 | `pages/me.js` | `users` |
 | 强制改密 | 登录后自动接管 | 被重置过密码的账号先落在这一页，改完才放行其它功能 | `pages/password.js`、`functions/_middleware.js` | `users` |
-| 教师后台 | `#/admin` | 数据看板、案例审核、材料批阅、政治学原理、MPA 作业批阅、展位管理、拓展材料、邀请码、用户管理（角色、停用、重置密码为默认口令并强制改密） | `pages/admin.js`、`api/admin/*` | 全部 |
+| 教师后台 | `#/admin` | 数据看板、案例审核、材料批阅、政治学原理、地方政府创新、MPA 作业批阅、展位管理、拓展材料、邀请码、用户管理（角色、停用、重置密码为默认口令并强制改密） | `pages/admin.js`、`api/admin/*` | 全部 |
 | 登录 | `#/login` | 登录 / 邀请码注册 | `pages/login.js`、`api/auth/*` | `users`、`invites` |
 
 四个角色：`admin` / `teacher` / `student` / `observer`（观察员只读，写接口一律 403）。
@@ -130,7 +129,7 @@ FROM users WHERE username='e2eadmin';
 
 ### 4.4 数据库迁移
 
-迁移目录 `migrations/0001…0016`。**上线前必须先核对线下记账与线上真实结构**，这个坑已经踩过一次，详见 `CLAUDE.md`「数据库迁移」：
+迁移目录 `migrations/0001…0017`。**上线前必须先核对线下记账与线上真实结构**，这个坑已经踩过一次，详见 `CLAUDE.md`「数据库迁移」：
 
 ```powershell
 npx wrangler d1 execute innovation-localgov --remote --command "SELECT name FROM d1_migrations ORDER BY name"
@@ -143,6 +142,9 @@ npx wrangler d1 migrations list innovation-localgov --remote
 - `ALTER TABLE ADD COLUMN` 在 SQLite 没有 `IF NOT EXISTS`，**重跑必炸**。记账缺失时不要盲目 `migrations apply`，按 `scripts/repair-migrations-0003-0007.sql` 的做法手工补表/补列，再 `INSERT OR IGNORE` 版本号。
 - 凡是 `ALTER TABLE` 新增的列，代码里都要留**缺列降级**（现在 `users.avatar`、`users.must_change_password`、`invites.revoked_at`、`surveys.updated_at`、`slides.visibility` 都有降级）。`0013`（`users.must_change_password`）只加了列、没碰数据，本地与线上都已跑过（线上存量 23 个账号全部为 0，不受影响）。
 - `0016`（`work_deadlines`）是新表，没有补列问题；本地与线上均已执行（2026-12-19）。
+- `0017`（`localgov_final_deadline`）是数据迁移：写入 `kind:localgov-final` 的默认截止时间
+  `2027-01-28T15:59:00.000Z`（北京时间 23:59，覆盖到 23:59:59）；只在没有这一条时插入，
+  不覆盖后台已改过的时间。本地已跑，**上线前需在远端执行**。
 - 新增「挂在用户名下的表」时，同步把这张表加进 `functions/lib/purge.js` 的 owner 判据，否则停用账号会被硬删、记录成孤儿。
 
 ### 4.5 部署
@@ -184,6 +186,7 @@ CLI 不提供「查看 Pages 项目绑定」的命令，可以只读查 API。�
 | 材料全链路 | 浏览器 | 提交 → 待批阅 → 教师批阅 → 上展示板 → 学生看到评语；归档后改稿被拒（409） |
 | 《政治学原理》期中作业（2026-12-05 新增） | 接口 6 项 + 页面走查 7 项（本地全栈） | 学生端类型选项与提交、详情 `kindLabel`；后台「政治学原理」页签只列该类型、类型筛选收起、通用材料批阅仍可按类型筛到；390px 无横向溢出 |
 | 材料提交截止时间 + 导出调整（2026-12-19） | 接口 36 项 + CDP 页面走查 29 项（本地全栈）；线上已验 | 后台按课程 / 期中作业设分钟级截止，界面保存与清除（本地时区换算正确）；到所选分钟结束前仍可交、下一分钟起 403；跨课程互不影响；学生列表与提交页显示并到点禁用；通用材料批阅导出 5 类（不含政治学原理）、政治学原理页签保留 1 个导出；1440 / 390 无横向溢出；**线上已跑 0016**：`/api/works/deadlines` 返回 200 `ready:true`，匿名 PUT 新管理接口 403，线上 JS 哈希与本地一致 |
+| 《地方政府创新》期末作业（2027-01-01 新增） | 接口 23 项 + CDP 页面走查 28 项（本地全栈） | 材料类型下拉可选并按 `localgov-final` 提交（不选课程也可、按 kind 截止）；独立页签「地方政府创新」只列该类型、只保留自己的导出与截止设置；DDL 显示 2027-01-28 23:59（覆盖到 59 秒）；通用材料批阅仍为 5 类导出 + 2 门课程截止；摘要/导出/队列包含新类型；学生列表与提交页显示该 DDL；1440 下 11 个后台页签不裁切（页签横向内边距收 16px）；390 无横向溢出 |
 | Word 导入 | 浏览器 | 表格还原成 Markdown 表（含单元格内 `|` 转义）、图片丢弃并提示张数、标题自动填 |
 | 全站链接 | 无头 Chrome 扫 17 个地址 | 区块锚点（`#studio` 等）、`#/xxx` 路由、404、空态都正常 |
 | 导航跳转 | 无头 Chrome 轨迹采样 | 落点稳定 64px；重叠点击不再互相拉扯；用户中途接管不被拽回 |
@@ -255,9 +258,10 @@ CLI 不提供「查看 Pages 项目绑定」的命令，可以只读查 API。�
 2. **MPA 作业上线前先跑迁移 0015**：`npx wrangler d1 migrations apply innovation-localgov --remote`（只会应用 `0015_homework.sql`，本地已验过）。没跑迁移时 `/api/homework` 返回 503 并提示执行 0015，首页气泡与后台页签角标会点开报错、角标为 0。
 3. **师生互联上线前先跑迁移**：`npx wrangler d1 migrations apply innovation-localgov --remote`（只会应用 0014，本地已验过）。没跑迁移时 `/api/questions`、`/api/office-hours` 会返回 503 并提示执行 0014，后台角标显示为 0。
 4. **材料提交截止时间（2026-12-19 已上线）**：0016 已在远端执行、代码已推送部署。若迁移缺失，后台截止设置会提示先跑迁移，截止读取返回 `ready:false`，提交不受影响。
-5. **把 QA 脚本落进仓库**（P1）：这一轮的走查脚本都是临时写在 `%TEMP%` 的一次性文件（用 CDP 直连本机 Chrome，无 Playwright 依赖）。建议整理成 `scripts/qa/*.mjs` + 一个 `run-all`，覆盖：登录四角色、六个模块主流程、链接连通性、导航落点、390px 关键页。这样下一轮改动能一条命令回归。
-6. **三条可忽略级小项**（P2）：320px 展位网格、缺 skip link、骨架屏圆角 2px 与圆角阶梯不一致。
-7. **可能的功能缺口**（需要和用户确认优先级）：
+5. **《地方政府创新》期末作业上线前先跑迁移 0017**：`npx wrangler d1 migrations apply innovation-localgov --remote`（只会应用 `0017_localgov_final_deadline.sql`，本地已验过）。它写入 `kind:localgov-final` 的默认截止 2027-01-28 23:59（北京，覆盖到 59 秒）；不改代码也能先跑，旧代码会忽略未知 target。
+6. **把 QA 脚本落进仓库**（P1）：这一轮的走查脚本都是临时写在 `%TEMP%` 的一次性文件（用 CDP 直连本机 Chrome，无 Playwright 依赖）。建议整理成 `scripts/qa/*.mjs` + 一个 `run-all`，覆盖：登录四角色、六个模块主流程、链接连通性、导航落点、390px 关键页。这样下一轮改动能一条命令回归。
+7. **三条可忽略级小项**（P2）：320px 展位网格、缺 skip link、骨架屏圆角 2px 与圆角阶梯不一致。
+8. **可能的功能缺口**（需要和用户确认优先级）：
    - 教师端批量操作（批量退回/批量上墙）与按学期导出成绩/提交名单——现在只能逐个点。
    - 缺交名单：系统没有「班级名单」概念，教师无法知道谁没交。
    - 批阅后的通知：现在没有邮件/站内提醒，学生只能自己回来看。
@@ -321,7 +325,7 @@ PATCH  /api/admin/users/:id                    { role?, status?, resetPassword? 
 - `surveys`：不跑质检；`updated_at` 只在真正编辑过之后才有值；`status` ∈ published / hidden。
 - `works`：`status` ∈ submitted / returned / reviewed / archived；`verdict` ∈ excellent / pass / return；`comment_public` 控制评语是否随作品公开；`featured` 决定是否上展示板。
 - `work_files`：`storage` 记 `r2` / `kv`（历史附件可能落在 KV，按此字段取），`work_id` 为空表示还没挂到材料上（24 小时后由 `pruneOrphanWorkFiles` 清理）。
-- `work_deadlines`：`target` ∈ `course:<两门课程名>` / `kind:politics-midterm`，`deadline` 存 UTC ISO（取整到分钟）；到所选分钟结束前仍可提交（+60 秒），之后 `POST /api/works`、`PUT /api/works/:id` 返回 403 `detail.code=deadline_passed`。非期中作业提交/改稿必须选课程；期中作业按 kind 设置、可不选课程。
+- `work_deadlines`：`target` ∈ `course:<两门课程名>` / `kind:politics-midterm` / `kind:localgov-final`，`deadline` 存 UTC ISO（取整到分钟）；到所选分钟结束前仍可提交（+60 秒），之后 `POST /api/works`、`PUT /api/works/:id` 返回 403 `detail.code=deadline_passed`。非特殊类型作业提交/改稿必须选课程；期中 / 期末作业按 kind 设置、可不选课程。`0017` 已写入 `kind:localgov-final` 默认 `2027-01-28T15:59:00.000Z`。
 - `homework`：`status` ∈ draft / submitted / graded；`score` 0–10 整数；`comment` 可空；`updated_at` 只记学生改稿（批阅不动它，批阅时间写 `reviewed_at`）。`draft` 只有本人可见，不进教师队列；从暂存提交时 `created_at` 换成提交时间、`updated_at` 清空。
 - `survey_images`：BLOB 直接存 D1，`survey_id` 为空表示草稿图（一天后由 `pruneOrphanImages` 清理）。
 - `comments`：`target_type` ∈ case / slide / post / reading / work；`author_role='ai'` 是模型评语，不进普通留言流。

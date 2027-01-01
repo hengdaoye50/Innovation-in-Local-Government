@@ -140,7 +140,7 @@ MPA课程AI辅学项目开发/
 | 足迹详情 | `/#/field/:id` | 图文阅读：衬线正文、图版与图注、点图放大、页边目录 |
 | 足迹编写 | `/#/field/new`、`/#/field/:id/edit` | Markdown 分栏编辑、实时预览、照片上传、本机草稿 |
 | 课堂展示 | `/#/slides` | 展示板：教师放上来的材料 + 历史展位，含投影模式 |
-| 材料提交 | `/#/works` | 学生交案例分析报告、课件、读书报告、文献评析、《政治学原理》期中作业；站点不预处理 |
+| 材料提交 | `/#/works` | 学生交案例分析报告、课件、读书报告、文献评析、《政治学原理》期中作业、《地方政府创新》期末作业；站点不预处理 |
 | 材料详情 | `/#/works/:id` | 附件下载、PDF 内嵌预览与 Word 转网页排版预览、教师批阅结论与评语 |
 | 提交与改稿 | `/#/works/new`、`/#/works/:id/edit` | 类型、课程学期、组别、说明、附件、外链 |
 | MPA 作业 | `/#/homework` | 首页地图下方的作业气泡入口；我的作业列表、分数与评语 |
@@ -148,7 +148,7 @@ MPA课程AI辅学项目开发/
 | MPA 作业批阅（教师端） | `/#/admin` 的「MPA 作业批阅」页签 | 看学生姓名与学号，0–10 分，评语可选，点「完成批阅」即结束 |
 | 师生互联 | `/#/connect` | 一对一提问（私信往返）+ office hour 预约申请；顶栏右上角入口 |
 | 师生互联（教师端） | `/#/admin` 的「师生互联」页签 | 回复提问、批复预约并给具体时间与地点 |
-| 教师后台 | `/#/admin` | 邀请码、案例审核、材料批阅（含按类型留档导出）、政治学原理、MPA 作业批阅、展位管理、拓展材料、师生互联 |
+| 教师后台 | `/#/admin` | 邀请码、案例审核、材料批阅（含按类型留档导出）、政治学原理、地方政府创新、MPA 作业批阅、展位管理、拓展材料、师生互联 |
 
 ## 内容规则
 
@@ -190,14 +190,20 @@ MPA课程AI辅学项目开发/
 
 - 类型由 `src/lib/courses.js` 的 `WORK_KINDS` 与服务端 `functions/lib/works.js` 的 `KINDS` / `KIND_LABEL`
   共同定义，两边必须同步；类型值写进 D1 的 `works.kind`，改标签不需要迁移。
-- 现有类型：案例分析报告、课堂展示课件、读书报告、文献评析、《政治学原理》期中作业、其他材料。
-- 《政治学原理》期中作业在后台有独立页签「政治学原理」，队列固定按
-  `politics-midterm` 过滤并收起类型筛选；提交、附件、批阅三档结论与展出逻辑与其它材料完全一致。
-- **提交截止时间**：后台按课程设置（`COURSES` 两门各一条），《政治学原理》期中作业在自己的页签单独一条
-  （按材料类型 `kind:politics-midterm`，因为这门课不在 `COURSES` 里）。`datetime-local` 精确到分钟，
-  存 `work_deadlines`（UTC ISO）；**到所选分钟结束前仍可提交**，下一分钟起 `POST /api/works` 与
-  `PUT /api/works/:id` 一律 403 `detail.code=deadline_passed`。上传附件不按时间拦，最终提交才判。
-  非期中作业的材料提交 / 改稿**必须选课程**（前后端一致），否则无法对应课程截止时间；期中作业可不选。
+- 现有类型：案例分析报告、课堂展示课件、读书报告、文献评析、《政治学原理》期中作业、
+  《地方政府创新》期末作业、其他材料。
+- **两个特殊类型**：`politics-midterm`（《政治学原理》期中作业）与 `localgov-final`
+  （《地方政府创新》期末作业）在后台各有独立页签「政治学原理」「地方政府创新」，队列固定按类型过滤并
+  收起类型筛选；提交、附件、批阅三档结论与展出逻辑与其它材料完全一致。两边的特殊类型清单：
+  前端 `src/lib/courses.js` 的 `SPECIAL_WORK_KINDS` 与服务端 `functions/lib/deadlines.js` 的
+  `KIND_DEADLINE_KINDS`，必须同步；新增特殊类型时两边、`WORK_KINDS`/`KINDS`、`KIND_LABEL`、
+  后台 tab/loader 与截止设置 target 一起加。
+- **提交截止时间**：后台按课程设置（`COURSES` 两门各一条），两个特殊类型各按材料类型单独一条
+  （`kind:politics-midterm` / `kind:localgov-final`，因为它们不按 `COURSES` 里那门课算）。
+  `datetime-local` 精确到分钟，存 `work_deadlines`（UTC ISO）；**到所选分钟结束前仍可提交**，
+  下一分钟起 `POST /api/works` 与 `PUT /api/works/:id` 一律 403 `detail.code=deadline_passed`。
+  上传附件不按时间拦，最终提交才判。特殊类型以外的材料提交 / 改稿**必须选课程**（前后端一致），
+  否则无法对应课程截止时间；两个特殊类型可不选课程、按自己的 kind 截止时间执行。
   缺表（0016 未跑）时读接口 `ready:false`、提交不拦，后台提示先跑迁移。
 
 ### MPA 作业
@@ -272,7 +278,7 @@ works      id, kind, title, course, term, group_name, members, summary, links_js
            reviewer_id, reviewer_name, reviewed_at, featured, featured_at,
            created_at, updated_at
 work_files id, work_id, owner_id, file_name, mime, size, storage(r2|kv), created_at
-work_deadlines target(course:课程名|kind:politics-midterm), deadline(UTC ISO), updated_at,
+work_deadlines target(course:课程名|kind:<特殊类型>), deadline(UTC ISO), updated_at,
            updated_by, updated_name
 homework   id, author_id, author_name, student_name, student_no, assigned_date,
            problem, body, status(draft|submitted|graded), score(0–10), comment,
@@ -318,8 +324,8 @@ office_hours id, student_id, student_name, topic, note, prefer_date, prefer_slot
 - `FILES` 绑定缺失时 `blobstore.js` 自动退回 KV（总量 1GB，只够过渡），
   `work_files.storage` 记着每个附件当初落在哪，换存储后老附件照旧能取。
 - **后台留档导出**（材料批阅页的「留档导出」）：按类型把已提交材料打成一个 ZIP。
-  通用「材料批阅」页签只列其余五类，**不再列《政治学原理》期中作业**；该类型只在「政治学原理」
-  页签保留自己的导出入口（后端 `?export=1&kind=politics-midterm` 与 `?summary=1` 不变）。
+  通用「材料批阅」页签只列其余五类，**不再列两个特殊类型**；它们只在各自的「政治学原理」
+  「地方政府创新」页签保留导出入口（后端 `?export=1&kind=…` 与 `?summary=1` 不变）。
   清单与附件分两步取——`GET /api/works?export=1&kind=…` 分页给材料清单（每页 100，
   服务端只回元信息），附件仍走 `/api/works/files/:id`，ZIP 在浏览器里拼（`src/lib/zip.js`，
   store 不压缩）。**不要在 Functions 里打 ZIP**：CPU 限额撑不住几百 MB 的压缩，

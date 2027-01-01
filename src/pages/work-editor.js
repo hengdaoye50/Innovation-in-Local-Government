@@ -1,7 +1,7 @@
 /** 材料提交表单：新交与改稿共用 */
 import { esc, toast, confirmDialog } from "../lib/dom.js";
 import { works as worksApi, workFiles } from "../lib/api.js";
-import { COURSES, TERMS, WORK_KINDS } from "../lib/courses.js";
+import { COURSES, TERMS, WORK_KINDS, SPECIAL_WORK_KINDS } from "../lib/courses.js";
 import {
   deadlineTargetFor,
   deadlinePassed,
@@ -92,10 +92,12 @@ export async function mountWorkEditor(root, id = "") {
     const name = item ? (item.type === "course" ? `「${item.label}」` : item.label) : "";
     deadlineNote.dataset.state = passed ? "passed" : item?.deadline ? "open" : "";
     if (!item || !item.deadline) {
+      const kindName =
+        WORK_KINDS.find((k) => k.value === kindSel.value)?.label || "该类型";
       deadlineNote.textContent = item
         ? `${name}未设置提交截止时间。`
-        : kindSel.value === "politics-midterm"
-          ? "《政治学原理》期中作业未设置提交截止时间。"
+        : SPECIAL_WORK_KINDS.includes(kindSel.value)
+          ? `${kindName}未设置提交截止时间。`
           : "请选择课程；提交截止时间按课程设置。";
     } else if (passed) {
       deadlineNote.innerHTML = `${esc(name)}的提交已于 <b>${esc(
@@ -243,10 +245,9 @@ export async function mountWorkEditor(root, id = "") {
     page.querySelector("[data-kind-hint]").textContent = kind ? kind.hint : "";
     const placeholder = courseSel.querySelector('option[value=""]');
     if (placeholder) {
-      placeholder.textContent =
-        kindSel.value === "politics-midterm"
-          ? "不指定（按材料类型设置截止时间）"
-          : "请选择课程";
+      placeholder.textContent = SPECIAL_WORK_KINDS.includes(kindSel.value)
+        ? "不指定（按材料类型设置截止时间）"
+        : "请选择课程";
     }
   };
   kindSel.addEventListener("change", () => {
@@ -293,7 +294,7 @@ export async function mountWorkEditor(root, id = "") {
       toast("至少交一个文件，或者填一个在线文档链接", { type: "error" });
       return;
     }
-    if (payload.kind !== "politics-midterm" && !COURSES.includes(payload.course)) {
+    if (!SPECIAL_WORK_KINDS.includes(payload.kind) && !COURSES.includes(payload.course)) {
       toast("请选择课程", { type: "error" });
       courseSel.focus();
       return;
