@@ -198,7 +198,10 @@ MPA课程AI辅学项目开发/
   前端 `src/lib/courses.js` 的 `SPECIAL_WORK_KINDS` 与服务端 `functions/lib/deadlines.js` 的
   `KIND_DEADLINE_KINDS`，必须同步；新增特殊类型时两边、`WORK_KINDS`/`KINDS`、`KIND_LABEL`、
   后台 tab/loader 与截止设置 target 一起加。
-- **提交截止时间**：后台按课程设置（`COURSES` 两门各一条），两个特殊类型各按材料类型单独一条
+- **课程选项**：`COURSES`（`src/lib/courses.js`）与服务端 `functions/lib/deadlines.js` 的
+  `COURSE_NAMES` 保持一致：地方政府创新、公共政策分析、政治学原理。普通材料的截止时间按所选课程
+  对应（`course:<课程名>`）。
+- **提交截止时间**：后台按课程设置（`COURSES` 各一条），两个特殊类型各按材料类型单独一条
   （`kind:politics-midterm` / `kind:localgov-final`，因为它们不按 `COURSES` 里那门课算）。
   `datetime-local` 精确到分钟，存 `work_deadlines`（UTC ISO）；**到所选分钟结束前仍可提交**，
   下一分钟起 `POST /api/works` 与 `PUT /api/works/:id` 一律 403 `detail.code=deadline_passed`。

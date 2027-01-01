@@ -1407,7 +1407,7 @@ function deadlineStateText(item) {
 }
 
 /**
- * 通用材料批阅页签只显示两门课程的截止时间；政治学原理 / 地方政府创新页签只显示各自那条。
+ * 通用材料批阅页签只显示各门课程的截止时间；政治学原理 / 地方政府创新页签只显示各自那条。
  * 数据来自 /api/works/deadlines，可设置项由服务端的 DEADLINE_TARGETS 决定。
  */
 async function mountWorksDeadlines(host, lockedKind) {

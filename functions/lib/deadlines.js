@@ -3,7 +3,7 @@
 import { KIND_LABEL } from "./works.js";
 
 /** 与 src/lib/courses.js 的 COURSES 保持一致，改动时两边一起改 */
-export const COURSE_NAMES = ["地方政府创新", "公共政策分析"];
+export const COURSE_NAMES = ["地方政府创新", "公共政策分析", "政治学原理"];
 
 /**
  * 有独立后台页签、按材料类型单独设截止时间的特殊类型。

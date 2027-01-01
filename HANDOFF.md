@@ -3,8 +3,8 @@
 > 给下一位接手这个仓库的人/agent 看的。目标：读完这一份，能在半小时内把项目跑起来、知道哪些地方碰过、哪些坑别踩第二遍。
 > 规范类文档（必须遵守）是 `CLAUDE.md`（工程约定）、`DESIGN.md`（视觉体系）、`PLAN.md`（架构与选型）。本文件只补充「当下状态 + 运行手册 + 踩过的坑 + 下一步」。
 >
-> 最后更新：2027-01-01 · 材料提交新增《地方政府创新》期末作业类型与后台独立页签「地方政府创新」，
-> 截止时间设为 2027-01-28 23:59（按分钟设置，覆盖到 23:59:59）；已提交并部署（`f512bd1`），线上已验证
+> 最后更新：2027-01-01 · 材料提交表单的课程下拉加入「政治学原理」（`COURSES` 现为三门）；
+> 本地走查通过，改动尚未提交
 
 ---
 
@@ -187,6 +187,7 @@ CLI 不提供「查看 Pages 项目绑定」的命令，可以只读查 API。�
 | 《政治学原理》期中作业（2026-12-05 新增） | 接口 6 项 + 页面走查 7 项（本地全栈） | 学生端类型选项与提交、详情 `kindLabel`；后台「政治学原理」页签只列该类型、类型筛选收起、通用材料批阅仍可按类型筛到；390px 无横向溢出 |
 | 材料提交截止时间 + 导出调整（2026-12-19） | 接口 36 项 + CDP 页面走查 29 项（本地全栈）；线上已验 | 后台按课程 / 期中作业设分钟级截止，界面保存与清除（本地时区换算正确）；到所选分钟结束前仍可交、下一分钟起 403；跨课程互不影响；学生列表与提交页显示并到点禁用；通用材料批阅导出 5 类（不含政治学原理）、政治学原理页签保留 1 个导出；1440 / 390 无横向溢出；**线上已跑 0016**：`/api/works/deadlines` 返回 200 `ready:true`，匿名 PUT 新管理接口 403，线上 JS 哈希与本地一致 |
 | 《地方政府创新》期末作业（2027-01-01 新增） | 接口 23 项 + CDP 页面走查 28 项（本地全栈）；线上已验 | 材料类型下拉可选并按 `localgov-final` 提交（不选课程也可、按 kind 截止）；独立页签「地方政府创新」只列该类型、只保留自己的导出与截止设置；DDL 显示 2027-01-28 23:59（覆盖到 59 秒）；通用材料批阅仍为 5 类导出 + 2 门课程截止；摘要/导出/队列包含新类型；学生列表与提交页显示该 DDL；1440 下 11 个后台页签不裁切（页签横向内边距收 16px）；390 无横向溢出；**线上已跑 0017**：`/api/works/deadlines` 返回 4 个目标、`kind:localgov-final` 截止为 `2027-01-28T15:59:00.000Z`，线上 JS 哈希与本地一致且含新类型 |
+| 材料提交课程加「政治学原理」（2027-01-01） | 接口 + CDP 页面走查（本地全栈） | `COURSES` / `COURSE_NAMES` 加入政治学原理；材料提交课程下拉出现该选项、可选中并提交；普通材料可正常走 `course:政治学原理` 截止；后台材料批阅课程筛选与截止设置同步多出该课程；其它课程、特殊类型与既有截止不受影响；390 无横向溢出 |
 | Word 导入 | 浏览器 | 表格还原成 Markdown 表（含单元格内 `|` 转义）、图片丢弃并提示张数、标题自动填 |
 | 全站链接 | 无头 Chrome 扫 17 个地址 | 区块锚点（`#studio` 等）、`#/xxx` 路由、404、空态都正常 |
 | 导航跳转 | 无头 Chrome 轨迹采样 | 落点稳定 64px；重叠点击不再互相拉扯；用户中途接管不被拽回 |
@@ -325,7 +326,7 @@ PATCH  /api/admin/users/:id                    { role?, status?, resetPassword? 
 - `surveys`：不跑质检；`updated_at` 只在真正编辑过之后才有值；`status` ∈ published / hidden。
 - `works`：`status` ∈ submitted / returned / reviewed / archived；`verdict` ∈ excellent / pass / return；`comment_public` 控制评语是否随作品公开；`featured` 决定是否上展示板。
 - `work_files`：`storage` 记 `r2` / `kv`（历史附件可能落在 KV，按此字段取），`work_id` 为空表示还没挂到材料上（24 小时后由 `pruneOrphanWorkFiles` 清理）。
-- `work_deadlines`：`target` ∈ `course:<两门课程名>` / `kind:politics-midterm` / `kind:localgov-final`，`deadline` 存 UTC ISO（取整到分钟）；到所选分钟结束前仍可提交（+60 秒），之后 `POST /api/works`、`PUT /api/works/:id` 返回 403 `detail.code=deadline_passed`。非特殊类型作业提交/改稿必须选课程；期中 / 期末作业按 kind 设置、可不选课程。`0017` 已写入 `kind:localgov-final` 默认 `2027-01-28T15:59:00.000Z`。
+- `work_deadlines`：`target` ∈ `course:<COURSES 课程名>`（地方政府创新 / 公共政策分析 / 政治学原理） / `kind:politics-midterm` / `kind:localgov-final`，`deadline` 存 UTC ISO（取整到分钟）；到所选分钟结束前仍可提交（+60 秒），之后 `POST /api/works`、`PUT /api/works/:id` 返回 403 `detail.code=deadline_passed`。非特殊类型作业提交/改稿必须选课程；期中 / 期末作业按 kind 设置、可不选课程。`0017` 已写入 `kind:localgov-final` 默认 `2027-01-28T15:59:00.000Z`。
 - `homework`：`status` ∈ draft / submitted / graded；`score` 0–10 整数；`comment` 可空；`updated_at` 只记学生改稿（批阅不动它，批阅时间写 `reviewed_at`）。`draft` 只有本人可见，不进教师队列；从暂存提交时 `created_at` 换成提交时间、`updated_at` 清空。
 - `survey_images`：BLOB 直接存 D1，`survey_id` 为空表示草稿图（一天后由 `pruneOrphanImages` 清理）。
 - `comments`：`target_type` ∈ case / slide / post / reading / work；`author_role='ai'` 是模型评语，不进普通留言流。
